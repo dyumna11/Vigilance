@@ -1,4 +1,6 @@
 boto3>=1.35.0
+cedarpy>=4.12.0
 pydantic>=2.9.0
 PyYAML>=6.0.2
+strands-agents>=1.70.0
 pytest>=8.3.0

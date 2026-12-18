@@ -42,10 +42,58 @@ def test_sam_template_defines_only_seven_on_demand_dynamodb_tables() -> None:
     assert template.get("Parameters", {}).get("TablePrefix", {}).get("Default") == "vigilance"
 
     resources = template.get("Resources", {})
-    assert len(resources) == 7
-
+    dynamo_tables = {
+        k: v for k, v in resources.items() if v.get("Type") == "AWS::DynamoDB::Table"
+    }
     expected_logical_names = {f"{name}Table" for name in TABLE_NAMES}
-    assert set(resources.keys()) == expected_logical_names
+    assert set(dynamo_tables.keys()) == expected_logical_names
+
+    # Ensure no VPC, NAT Gateway, OpenSearch, or SageMaker resources exist
+    forbidden_prefixes = (
+        "AWS::EC2::VPC",
+        "AWS::EC2::NatGateway",
+        "AWS::OpenSearch",
+        "AWS::Elasticsearch",
+        "AWS::SageMaker",
+    )
+    for logical_name, res in resources.items():
+        rtype = str(res.get("Type", ""))
+        assert not rtype.startswith(forbidden_prefixes), f"Forbidden resource type in {logical_name}: {rtype}"
+
+    fn_globals = template.get("Globals", {}).get("Function", {})
+    assert fn_globals.get("Runtime") == "python3.12"
+    assert fn_globals.get("MemorySize") == 256
+    assert int(fn_globals.get("Timeout", 999)) <= 30
+    assert fn_globals.get("Tags", {}).get("project") == "vigilance"
+    env_vars = fn_globals.get("Environment", {}).get("Variables", {})
+    assert env_vars.get("VIGILANCE_USE_AWS") == "true"
+    assert env_vars.get("BEDROCK_MODEL_ID") == "amazon.nova-lite-v1:0"
+
+    api = resources.get("VigilanceApi", {})
+    assert api.get("Type") == "AWS::Serverless::Api"
+    method_settings = api.get("Properties", {}).get("MethodSettings", [])
+    assert method_settings and method_settings[0].get("ThrottlingRateLimit") == 5
+    assert method_settings[0].get("ThrottlingBurstLimit") == 10
+
+    expected_functions = {
+        "SurgeFunction": ("backend.handlers.surge_handler", "/surge", "post"),
+        "IncidentsFunction": ("backend.handlers.incidents_handler", "/incidents", "get"),
+        "ResourcesFunction": ("backend.handlers.resources_handler", "/resources", "get"),
+        "AuditFunction": ("backend.handlers.audit_handler", "/audit", "get"),
+        "ApproveFunction": ("backend.handlers.approval_handler", "/approve", "post"),
+        "GuardFunction": ("backend.handlers.guard_handler", "/guard", "post"),
+    }
+    fn_resources = {k: v for k, v in resources.items() if v.get("Type") == "AWS::Serverless::Function"}
+    assert set(fn_resources.keys()) == set(expected_functions.keys())
+    for fname, (handler, path, method) in expected_functions.items():
+        props = fn_resources[fname]["Properties"]
+        assert props["Handler"] == handler
+        assert len(props.get("Policies", [])) >= 1
+        events = list(props.get("Events", {}).values())
+        assert len(events) == 1
+        assert events[0]["Type"] == "Api"
+        assert events[0]["Properties"]["Path"] == path
+        assert events[0]["Properties"]["Method"] == method
 
     outputs = template.get("Outputs", {})
     for table_name in TABLE_NAMES:

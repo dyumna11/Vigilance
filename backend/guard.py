@@ -229,6 +229,19 @@ def evaluate_and_execute_guard(proposal: ActionProposal, store: StoreType) -> Gu
                 f"Resource '{proposal.resource_id}' is not a helicopter.",
             )
         weather_window_min = int(resource.get("weather_window_min") or 0)
+        # Subtract flight time committed by other pending helicopter assignments
+        for asn in store.scan("Assignments"):
+            if (
+                asn.get("resource_id") == resource["id"]
+                and asn.get("state") == "pending_approval"
+                and asn.get("id") != proposal.assignment_id
+            ):
+                committed = int(
+                    asn.get("flight_time_min")
+                    or (asn.get("proposal") or {}).get("flight_time_min")
+                    or 0
+                )
+                weather_window_min = max(0, weather_window_min - committed)
         flight_time_min = int(
             proposal.flight_time_min
             if proposal.flight_time_min is not None
@@ -327,6 +340,7 @@ def evaluate_and_execute_guard(proposal: ActionProposal, store: StoreType) -> Gu
                 "state": "pending_approval",
                 "approved_by": None,
                 "supervisor_approved": False,
+                "flight_time_min": cedar_context["flight_time_min"],
                 "proposal": proposal.model_dump(mode="json"),
                 "created_at": _now_iso(),
                 "is_simulation": True,
@@ -613,6 +627,16 @@ def process_supervisor_approval(approval: ApprovalRequest, store: StoreType) -> 
                 "updated_at": _now_iso(),
             },
         )
+        if store.get_item("Incidents", stored_proposal.incident_id) is not None:
+            store.update_item(
+                "Incidents",
+                stored_proposal.incident_id,
+                updates={
+                    "status": "human_review",
+                    "needs_human_review": True,
+                    "review_reason": reason,
+                },
+            )
         audit_id = _write_audit(
             store,
             agent=f"Supervisor:{approval.supervisor_id}",
@@ -654,4 +678,27 @@ def process_supervisor_approval(approval: ApprovalRequest, store: StoreType) -> 
             "assignment_id": approval.assignment_id,
         }
     )
-    return evaluate_and_execute_guard(re_eval_proposal, store)
+    decision = evaluate_and_execute_guard(re_eval_proposal, store)
+    if store.get_item("Incidents", stored_proposal.incident_id) is not None:
+        if decision.allowed:
+            store.update_item(
+                "Incidents",
+                stored_proposal.incident_id,
+                updates={
+                    "status": "assigned",
+                    "assigned_resource": stored_proposal.resource_id,
+                    "assignment_id": approval.assignment_id,
+                    "approved_by": approval.supervisor_id,
+                },
+            )
+        else:
+            store.update_item(
+                "Incidents",
+                stored_proposal.incident_id,
+                updates={
+                    "status": "human_review",
+                    "needs_human_review": True,
+                    "review_reason": decision.reason,
+                },
+            )
+    return decision

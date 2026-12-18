@@ -1,0 +1,13 @@
+vigilance-aws/
+.git/
+.github/
+.pytest_cache/
+.aws-sam/
+tests/
+web/
+infra/
+__pycache__/
+**/__pycache__/
+*.pyc
+data/local_dynamodb_state.json
+README.md

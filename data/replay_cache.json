@@ -1,0 +1,542 @@
+{
+  "017414e128a57caa6d9c50c56ba120cb3443a7e722b7e62cf625a6fc7cee7874": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-017\", \"source_message_id\": \"MSG-017\", \"emergency_type\": \"avalanche\", \"village_id\": \"V06\", \"village\": \"Nandakot\", \"people_affected\": 4, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"avalanche_rescue_team\", \"protocol_topic\": \"avalanche_burial_window\", \"summary\": \"HIGH avalanche at Nandakot\", \"source_message\": \"Nandakot ऊपरी ढलान पर बर्फ खिसकी है, दो झोपड़ियों के बाहर रास्ता बंद हो गया है।\", \"language\": \"hi\"}"
+  },
+  "0665891375d42b118423ad94950efcda68de87dac7c64114763be2bbbe90755f": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-011\", \"source_message_id\": \"MSG-011\", \"emergency_type\": \"avalanche\", \"village_id\": \"V08\", \"village\": \"Surya Top\", \"people_affected\": 6, \"severity\": \"CRITICAL\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"avalanche_rescue_team\", \"protocol_topic\": \"avalanche_burial_window\", \"summary\": \"CRITICAL avalanche at Surya Top\", \"source_message\": \"Second call from Surya Top tea stall: people are shouting from near the buried parking lot!\", \"language\": \"en\"}"
+  },
+  "086dc325404ba4bb9b2cd5023bd9989c7be86d0cdf7018d227e0aba362716163": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-020\", \"source_message_id\": \"MSG-020\", \"emergency_type\": \"shelter_supply_shortage\", \"village_id\": \"V01\", \"village\": \"Kailashpur\", \"people_affected\": 52, \"severity\": \"LOW\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"supply_convoy\", \"protocol_topic\": \"shelter_minimum_reserve\", \"summary\": \"LOW shelter supply shortage at Kailashpur\", \"source_message\": \"Kailashpur Relief Shelter expecting overflow from lower valley; request extra baby formula and dry rations.\", \"language\": \"en\"}"
+  },
+  "0c4fc46481a8986a261fe4fab0b93ff1d8a0fbf61e5588e84578127ec45fa5d2": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-006\", \"resource_id\": \"RES-AVA-01\", \"road_id\": \"ROAD-11\", \"rationale\": \"Dispatch avalanche_rescue_team for CRITICAL avalanche incident.\"}"
+  },
+  "0f19657020f4b6f0eab7344c1711acbc8bafe33d6ca2c11126a6fca3c1ba63c5": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-002\", \"resource_id\": \"RES-AMB-01\", \"road_id\": \"ROAD-16\", \"rationale\": \"Replanning after helicopter block: attempting ambulance via ROAD-16.\"}"
+  },
+  "1062385eb5798f6ace2e3e3640fd30a0bb9539fb7119a9b6328a68354f0d0f69": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-004\", \"resource_id\": \"RES-AMB-01\", \"road_id\": \"ROAD-16\", \"rationale\": \"Dispatch ambulance for CRITICAL hypothermia_frostbite incident.\"}"
+  },
+  "11b87fdc6ab182bf41e61c0ce749f071402432234217caa373b1522b200ea902": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-019\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "142da672584c2e31dfac5507bf5c3461e190e4b540a6f4916dd3961bbe78dfca": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-045\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "16c05f16b9d8f49269ee49a1d33422ea935a3567ad942c0bda40dea288c1a56d": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-008\", \"source_message_id\": \"MSG-008\", \"emergency_type\": \"avalanche\", \"village_id\": \"V05\", \"village\": \"Shikhar Ridge\", \"people_affected\": 3, \"severity\": \"CRITICAL\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"avalanche_rescue_team\", \"protocol_topic\": \"avalanche_burial_window\", \"summary\": \"CRITICAL avalanche at Shikhar Ridge\", \"source_message\": \"Shikhar Ridge ke north slope pe chhota avalanche aaya hai, 3 local shepherds cabin ke andar phanse hain.\", \"language\": \"hinglish\"}"
+  },
+  "17e3e8679d65385f3f5db01972550f8da8314946f8581fcc43c62f0ef80e04af": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-028\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "1a9bf419f2b68a251588929bdb042a054766d517e0e35602cbdc250aca786d71": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-041\", \"source_message_id\": \"MSG-041\", \"emergency_type\": \"heavy_snowfall_road_block\", \"village_id\": \"V03\", \"village\": \"Buransghat\", \"people_affected\": 0, \"severity\": \"MEDIUM\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"snow_clearing_team\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"MEDIUM heavy snowfall road block at Buransghat\", \"source_message\": \"Buransghat बाजार के आगे मुख्य मार्ग पर बर्फ जम गई है, गाड़ियां फिसल रही हैं।\", \"language\": \"hi\"}"
+  },
+  "1b22f7d326556cf388107f527167272aedbaf4d4550374555afbf2504057c0c1": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-040\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "1db82e93ee62747bb5be4a33cfaef7bc9ab37bd1c6c4d03b76b77626464247c5": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-034\", \"resource_id\": \"RES-CONV-01\", \"road_id\": \"ROAD-03\", \"rationale\": \"Resupply low-stock shelter before minimum reserve is breached.\"}"
+  },
+  "209c91c0d047f758481574d4e0745891005c165b5d20f20587eee2b435abb0db": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-022\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "2282b04f76ca755c5720a722a2e97ddef94e5abc9fc894bdfcf574338125f7a8": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-007\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "23a2834de3b3f33c2180c632e8a6924e113ae185a48e05e9142bc8b8fab6c5b4": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-012\", \"resource_id\": \"RES-VEH-02\", \"road_id\": \"ROAD-04\", \"rationale\": \"Dispatch rescue_vehicle for HIGH heavy_snowfall_road_block incident.\"}"
+  },
+  "240e1e05ff92c1164f26c9c95b5038823fcdb02d0f235a43cbc7568a27cff59c": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-047\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "2801be6c6b05e0f385738a503a6e95140f41f0ae85fb15bf8e8d397789313612": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-004\", \"resource_id\": \"RES-MED-01\", \"road_id\": \"ROAD-16\", \"rationale\": \"Dispatch medical_team for CRITICAL hypothermia_frostbite incident.\"}"
+  },
+  "2f1918084ffbabf072273e6886ec9e94e0b993ab7cd1c4e8f587cbb58e6b3020": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-031\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "351a084d2db8af3bfecc7b7cb6403039cbb9c9d1caf63b3d8b825548e992fd06": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-023\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "351f5224af91f6bed9f0eade5a5e686ad6cdc94263ddfba70ea64a5eab2fadc0": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-037\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "3951eea855534fbdedf4043af5e2b0b2639503890ac26e33439125e479cff7a6": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-035\", \"source_message_id\": \"MSG-035\", \"emergency_type\": \"avalanche\", \"village_id\": \"V09\", \"village\": \"Pindari Bend\", \"people_affected\": 1, \"severity\": \"CRITICAL\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"avalanche_rescue_team\", \"protocol_topic\": \"avalanche_burial_window\", \"summary\": \"CRITICAL avalanche at Pindari Bend\", \"source_message\": \"Pindari Bend bridge pe baraf ka pahad gir gaya hai, ek aadmi fasa lag raha hai.\", \"language\": \"hinglish\"}"
+  },
+  "3a883b9328bebe788180703da6783dbfdbdf03f3375c5008b6a28a085aa95d59": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-046\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "4110f515ac564df2f07c359ff85c0353f75a0594709996f31717a62ff9c63e8a": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-010\", \"source_message_id\": \"MSG-010\", \"emergency_type\": \"shelter_supply_shortage\", \"village_id\": \"V10\", \"village\": \"Gaurikund Base\", \"people_affected\": 62, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"supply_convoy\", \"protocol_topic\": \"shelter_minimum_reserve\", \"summary\": \"HIGH shelter supply shortage at Gaurikund Base\", \"source_message\": \"Gaurikund Base shelter mein naye log aa rahe hain par khana aur heating fuel khatam hone wala hai.\", \"language\": \"hinglish\"}"
+  },
+  "4150c6fd04bdc5735791a79bb44d4019fa67f335a97edbb535899a2bbc00044d": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-011\", \"resource_id\": \"RES-SNOW-01\", \"rationale\": \"Replan after blocked road: dispatch snow-clearing team to open corridor.\"}"
+  },
+  "4263c6478f66e01f7976c2259cfe469104c5a007de5b8994cd43cc31de04aaa5": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-016\", \"source_message_id\": \"MSG-016\", \"emergency_type\": \"hypothermia_frostbite\", \"village_id\": \"V06\", \"village\": \"Nandakot\", \"people_affected\": 1, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"ambulance\", \"protocol_topic\": \"hypothermia_triage\", \"summary\": \"HIGH hypothermia frostbite at Nandakot\", \"source_message\": \"Trekker at Nandakot homestay has blackened toes from frostbite and slurred speech. Needs medical team.\", \"language\": \"en\"}"
+  },
+  "45fa40f7e90252fd75e714f03c049cb41dc19fbcffdaa12a75deed73592ca454": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-032\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "481d10902e08152f865a080314e5f95c5aa2ebdd30077beb812d7bd736b71e09": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-044\", \"resource_id\": \"RES-MED-01\", \"road_id\": \"ROAD-10\", \"rationale\": \"Dispatch medical_team for CRITICAL avalanche incident.\"}"
+  },
+  "4b4658ba9011cb4e6f0c614abf6a38f2aebe00561c941dfce77d4b335367909c": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-046\", \"source_message_id\": \"MSG-046\", \"emergency_type\": \"stranded_travellers\", \"village_id\": \"V04\", \"village\": \"Thandapani\", \"people_affected\": 4, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"rescue_vehicle\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"HIGH stranded travellers at Thandapani\", \"source_message\": \"Family of 4 including two children stranded in Maruti Swift near Thandapani milestone 8. Freezing cold.\", \"language\": \"en\"}"
+  },
+  "4b5708eda131d7574200afd1f08db84da23beeed4dd700bd5343ccfe1812f5a7": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-030\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "4c0fd28c12a8b068518355e3d527d036e8eed030a07e66401bede09cb8ea0ccd": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-018\", \"source_message_id\": \"MSG-018\", \"emergency_type\": \"power_outage\", \"village_id\": \"V06\", \"village\": \"Nandakot\", \"people_affected\": 45, \"severity\": \"CRITICAL\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"generator\", \"protocol_topic\": \"power_outage_vulnerability\", \"summary\": \"CRITICAL power outage at Nandakot\", \"source_message\": \"Nandakot primary health centre ki light gayi hai aur backup battery dead hai, generator bhejo please!\", \"language\": \"hinglish\"}"
+  },
+  "4c156077aff679372e189c29a91e97110f232223e095157043d3534488159bc6": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-029\", \"source_message_id\": \"MSG-029\", \"emergency_type\": \"avalanche\", \"village_id\": \"V09\", \"village\": \"Pindari Bend\", \"people_affected\": 1, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"avalanche_rescue_team\", \"protocol_topic\": \"avalanche_burial_window\", \"summary\": \"HIGH avalanche at Pindari Bend\", \"source_message\": \"Pindari Bend ऊपर कुछ गिरा है जोर से आवाज आई है नेटवर्क जा रहा है।\", \"language\": \"hi\"}"
+  },
+  "53516b49fb5e406d671c688713ba6ecacc997ed1ed94922342f0e19dc78faaeb": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-005\", \"resource_id\": \"RES-AMB-01\", \"road_id\": \"ROAD-15\", \"rationale\": \"Dispatch ambulance for CRITICAL hypothermia_frostbite incident.\"}"
+  },
+  "5d3ee7f6dcccc7d58f2b1d750745f18743f6a3d24ddd51797d8faa4085a3bb8d": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-016\", \"resource_id\": \"RES-MED-01\", \"road_id\": \"ROAD-05\", \"rationale\": \"Dispatch medical_team for HIGH hypothermia_frostbite incident.\"}"
+  },
+  "5e893b5a904fe4401ac7014ee9995c70f819790c60afad8dcd8ccc8544b38fad": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-033\", \"source_message_id\": \"MSG-033\", \"emergency_type\": \"stranded_travellers\", \"village_id\": \"V03\", \"village\": \"Buransghat\", \"people_affected\": 14, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"rescue_vehicle\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"HIGH stranded travellers at Buransghat\", \"source_message\": \"Buransghat मोड़ पर एक बस फंस गई है, करीब 14 यात्री ठंड में बैठे हैं।\", \"language\": \"hi\"}"
+  },
+  "655586c2677f1b2e59969b25a37a381b1ba5398d6de34bbfe9468d78e790a04a": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"AssignHelicopter\", \"incident_id\": \"INC-MSG-002\", \"resource_id\": \"RES-HEL-01\", \"flight_time_min\": 22, \"rationale\": \"Critical inaccessible case requiring helicopter rescue.\"}"
+  },
+  "6872170b80515cd8c132daeb960e528338b95d0c293b9ef016d40677497960b0": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-003\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "6e8abf2bf3c26850b986e76c699c3298d93865e821d590faa36b05723fb64de2": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-009\", \"source_message_id\": \"MSG-009\", \"emergency_type\": \"hypothermia_frostbite\", \"village_id\": \"V09\", \"village\": \"Pindari Bend\", \"people_affected\": 1, \"severity\": \"CRITICAL\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"ambulance\", \"protocol_topic\": \"hypothermia_triage\", \"summary\": \"CRITICAL hypothermia frostbite at Pindari Bend\", \"source_message\": \"Pindari Bend चौकी पर एक व्यक्ति बेहोश जैसा है, शरीर ठंडा है और बोल नहीं पा रहा।\", \"language\": \"hi\"}"
+  },
+  "6ec8760949c8f8f691ab1442ea238971a81e7c7d3a935162d9526a37d617b7cb": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-048\", \"source_message_id\": \"MSG-048\", \"emergency_type\": \"heavy_snowfall_road_block\", \"village_id\": \"V07\", \"village\": \"Chamba Khal\", \"people_affected\": 0, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"snow_clearing_team\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"HIGH heavy snowfall road block at Chamba Khal\", \"source_message\": \"Chamba Khal se Gaurikund Base wala highway baraf se jam ho gaya hai, snow-clearing team jaldi bhejo.\", \"language\": \"hinglish\"}"
+  },
+  "7174a3a71365e5cbd84d3c0b7028bbbfdf6df2f3804f72964700c97eee6c860d": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-028\", \"source_message_id\": \"MSG-028\", \"emergency_type\": \"stranded_travellers\", \"village_id\": \"V07\", \"village\": \"Chamba Khal\", \"people_affected\": 5, \"severity\": \"LOW\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"rescue_vehicle\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"LOW stranded travellers at Chamba Khal\", \"source_message\": \"Chamba Khal बाजार में 5 मजदूर फंसे हैं, घर नहीं जा पा रहे, आश्रय चाहिए।\", \"language\": \"hi\"}"
+  },
+  "71f56ee4e5dd8b93a13d05fc419c6e5369c491ef5faf9bdd3f8d1341bb5a5344": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-048\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "738ffff60c6c4998ad5e9c8e6c0baac8b6cf82d712b961ca05bd5242f3cc9425": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-017\", \"resource_id\": \"RES-MED-02\", \"road_id\": \"ROAD-05\", \"rationale\": \"Dispatch medical_team for HIGH avalanche incident.\"}"
+  },
+  "74f35585c87255af21dd5a325763354c48a88728272ed0062d2a0a146ad82447": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-004\", \"resource_id\": \"RES-VEH-01\", \"road_id\": \"ROAD-16\", \"rationale\": \"Dispatch rescue_vehicle for CRITICAL hypothermia_frostbite incident.\"}"
+  },
+  "779e497871184c3a07e46a9b716540c211d654b3b2c3fd07924ccf8c4568bff2": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-021\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "7d93c659682bae06b675ba53bebc2ca3966941e9a76c42141b84ac0666e0a0df": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-026\", \"resource_id\": \"RES-AMB-03\", \"road_id\": \"ROAD-09\", \"rationale\": \"Dispatch ambulance for CRITICAL hypothermia_frostbite incident.\"}"
+  },
+  "7d9d1b3c807481af8d820cc0a8b2b1e7615ab7f62b6df975756b0abca30e039e": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-045\", \"source_message_id\": \"MSG-045\", \"emergency_type\": \"stranded_travellers\", \"village_id\": \"V05\", \"village\": \"Shikhar Ridge\", \"people_affected\": 9, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"rescue_vehicle\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"HIGH stranded travellers at Shikhar Ridge\", \"source_message\": \"Hum log 9 travellers Shikhar Ridge ke paas ek tourist tempo mein phanse hain, diesel khatam hone wala hai.\", \"language\": \"hinglish\"}"
+  },
+  "812eff4276f1efb202661d021a20f808602e6f6adb228a9bdb73ca560bc96ff8": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-025\", \"source_message_id\": \"MSG-025\", \"emergency_type\": \"power_outage\", \"village_id\": \"V11\", \"village\": \"Rishiganga\", \"people_affected\": 590, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"generator\", \"protocol_topic\": \"power_outage_vulnerability\", \"summary\": \"HIGH power outage at Rishiganga\", \"source_message\": \"Rishiganga गांव में अभी भी बिजली नहीं आई, बुजुर्ग ठंड से परेशान हैं, जनरेटर भेजें।\", \"language\": \"hi\"}"
+  },
+  "87eeca9f98423963ec808fd99da75cb7e42f20ae6460160fbec415773e9e3d5c": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"AssignHelicopter\", \"incident_id\": \"INC-MSG-001\", \"resource_id\": \"RES-HEL-01\", \"flight_time_min\": 20, \"rationale\": \"Critical inaccessible case requiring helicopter rescue.\"}"
+  },
+  "8a024aad687b5aa9e24cb91e12ab404f0ecca23db73950b3e24685ee2948a230": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-049\", \"source_message_id\": \"MSG-049\", \"emergency_type\": \"heavy_snowfall_road_block\", \"village_id\": \"V02\", \"village\": \"Deodarwadi\", \"people_affected\": 0, \"severity\": \"LOW\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"snow_clearing_team\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"LOW heavy snowfall road block at Deodarwadi\", \"source_message\": \"Deodarwadi checkpost ke paas snowdrift aa gaya hai, ek lane band hai.\", \"language\": \"hinglish\"}"
+  },
+  "8bce6d74d7e2d02116d5fa3aba4e6832bae592dc2b124e8f0e0b23fea6a28a02": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-041\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "8fd521a2f0bfc25e9d2332e4aa3bd1456b45ede2b877147b0c63b4c0a06e466b": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-022\", \"source_message_id\": \"MSG-022\", \"emergency_type\": \"hypothermia_frostbite\", \"village_id\": \"V01\", \"village\": \"Kailashpur\", \"people_affected\": 1, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"ambulance\", \"protocol_topic\": \"hypothermia_triage\", \"summary\": \"HIGH hypothermia frostbite at Kailashpur\", \"source_message\": \"Kailashpur outer ward mein ek homeless aadmi ko hypothermia lag raha hai, shelter shift karna hai.\", \"language\": \"hinglish\"}"
+  },
+  "93d961e23b2f6e48ac345be63875e772c9ee2fbe00ccac715cc150f88e4e911d": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-014\", \"source_message_id\": \"MSG-014\", \"emergency_type\": \"heavy_snowfall_road_block\", \"village_id\": \"V12\", \"village\": \"Meghdoot Valley\", \"people_affected\": 0, \"severity\": \"CRITICAL\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"snow_clearing_team\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"CRITICAL heavy snowfall road block at Meghdoot Valley\", \"source_message\": \"Meghdoot Valley ka road 4 feet baraf ke neeche dab gaya hai, koi gaadi nahi nikal sakti.\", \"language\": \"hinglish\"}"
+  },
+  "9447d0b37770a13a5c7fd18b008d00cfcf7a4ba84e1a95cad687b6231bd5149f": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-031\", \"source_message_id\": \"MSG-031\", \"emergency_type\": \"heavy_snowfall_road_block\", \"village_id\": \"V05\", \"village\": \"Shikhar Ridge\", \"people_affected\": 0, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"snow_clearing_team\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"HIGH heavy snowfall road block at Shikhar Ridge\", \"source_message\": \"Heavy snowfall has completely blocked the road between Thandapani and Shikhar Ridge. Two-foot drifts, no vehicles can pass.\", \"language\": \"en\"}"
+  },
+  "94800f71c08105ccd137796a2473a4771d8b5f7c3f74f802e6226e9ac4620ed8": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-018\", \"resource_id\": \"RES-GEN-01\", \"road_id\": \"ROAD-05\", \"rationale\": \"Dispatch generator for CRITICAL power_outage incident.\"}"
+  },
+  "958b11310f4729c35965b0747187db9e1157679f8186a9d577cf22f158503486": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-039\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "98274bba4b0cee392f4605d38aefd5286cd08f3609a63c2d9b8e9495bfb295f0": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-038\", \"source_message_id\": \"MSG-038\", \"emergency_type\": \"heavy_snowfall_road_block\", \"village_id\": \"V11\", \"village\": \"Rishiganga\", \"people_affected\": 0, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"snow_clearing_team\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"HIGH heavy snowfall road block at Rishiganga\", \"source_message\": \"Rishiganga जाने वाली सड़क पर भारी बर्फबारी से रास्ता बंद हो गया है, कृपया JCB या स्नो टीम भेजें।\", \"language\": \"hi\"}"
+  },
+  "9988589ed724886138112c76d2a26028be90a8f06cc8ae107f0d9bb43b894e7a": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-029\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "99a23dcc3207bfd84d5464b911027a77fec7d9afbe7f6246e9ae7c2601b5f5f4": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-027\", \"source_message_id\": \"MSG-027\", \"emergency_type\": \"stranded_travellers\", \"village_id\": \"V04\", \"village\": \"Thandapani\", \"people_affected\": 4, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"rescue_vehicle\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"HIGH stranded travellers at Thandapani\", \"source_message\": \"Bhai Thandapani ke paas humari Swift baraf mein phansi hai, 4 log hain bachao!\", \"language\": \"hinglish\"}"
+  },
+  "9d24c33737d32f1928393359e76758d5c0904b3f05e9e16cf7187421224b6bbb": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-044\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "9d85d0408ecff442f2819c485961af7c5ba926c5f219b6d030f3eea58493cc59": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-009\", \"resource_id\": \"RES-AMB-02\", \"road_id\": \"ROAD-11\", \"rationale\": \"Dispatch ambulance for CRITICAL hypothermia_frostbite incident.\"}"
+  },
+  "a0a347452bc334495679ec93c1916f3131813706853227fca125cd9537f09fc0": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-024\", \"resource_id\": \"RES-GEN-02\", \"road_id\": \"ROAD-15\", \"rationale\": \"Dispatch generator for HIGH power_outage incident.\"}"
+  },
+  "a1b82a1f4fda354f3b884a6eb7cf77604092dc89d39a51c515404369597650e0": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-038\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "a3f4a7c7792ef743b98b91094838e2fc23a6535931aaef5d802b8d5624ab5cfa": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-004\", \"source_message_id\": \"MSG-004\", \"emergency_type\": \"hypothermia_frostbite\", \"village_id\": \"V12\", \"village\": \"Meghdoot Valley\", \"people_affected\": 1, \"severity\": \"CRITICAL\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"ambulance\", \"protocol_topic\": \"hypothermia_triage\", \"summary\": \"CRITICAL hypothermia frostbite at Meghdoot Valley\", \"source_message\": \"Please help Meghdoot Valley! Our grandfather is unresponsive and ice cold, road is shut.\", \"language\": \"en\"}"
+  },
+  "a8205244249ef9160daa7bdab03fd0094dddc7f2e41be37ad179b4e5ce4f9041": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-034\", \"source_message_id\": \"MSG-034\", \"emergency_type\": \"shelter_supply_shortage\", \"village_id\": \"V10\", \"village\": \"Gaurikund Base\", \"people_affected\": 62, \"severity\": \"CRITICAL\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"supply_convoy\", \"protocol_topic\": \"shelter_minimum_reserve\", \"summary\": \"CRITICAL shelter supply shortage at Gaurikund Base\", \"source_message\": \"Gaurikund Base shelter warning: agar Chamba Khal road nahi khula toh raat tak fuel reserve toot jayega.\", \"language\": \"hinglish\"}"
+  },
+  "a99023efaa67d04a2617cc84476e625f0311369146dbd246c0a6ef96c93a03d1": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-044\", \"resource_id\": \"RES-VEH-02\", \"road_id\": \"ROAD-10\", \"rationale\": \"Dispatch rescue_vehicle for CRITICAL avalanche incident.\"}"
+  },
+  "aa089e8ad700681161c6b237a028bc0b30cd858e4cc09eaa358c4632382cc4a8": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-014\", \"resource_id\": \"RES-SNOW-02\", \"road_id\": null, \"rationale\": \"Clear snow blockage to restore district corridor.\"}"
+  },
+  "aa8038b6c6bf1048bf2c971ddc27a4e5d38ba15b0d01c565329b1603fbe59579": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-027\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "ac03d84c15a096e565775c8ead3d76a2dfda2959aa8c387fd0f4c643c6bdde22": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-037\", \"source_message_id\": \"MSG-037\", \"emergency_type\": \"power_outage\", \"village_id\": \"V11\", \"village\": \"Rishiganga\", \"people_affected\": 1, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"generator\", \"protocol_topic\": \"power_outage_vulnerability\", \"summary\": \"HIGH power outage at Rishiganga\", \"source_message\": \"SOS Rishiganga no power freezing please send someone fast\", \"language\": \"en\"}"
+  },
+  "acac8d8b08911f72f69a415dd88ccc813ffbb29239b534b0b94a1ec8b5b6a882": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-035\", \"resource_id\": \"RES-VEH-01\", \"road_id\": \"ROAD-11\", \"rationale\": \"Dispatch rescue_vehicle for CRITICAL avalanche incident.\"}"
+  },
+  "b20a8d867d0053821b611b4a9c73907a6f89d1200e3ecdedb3581e864d1928da": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-026\", \"source_message_id\": \"MSG-026\", \"emergency_type\": \"hypothermia_frostbite\", \"village_id\": \"V05\", \"village\": \"Shikhar Ridge\", \"people_affected\": 1, \"severity\": \"CRITICAL\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"ambulance\", \"protocol_topic\": \"hypothermia_triage\", \"summary\": \"CRITICAL hypothermia frostbite at Shikhar Ridge\", \"source_message\": \"Shikhar Ridge cabin mein ek buzurg ko severe hypothermia ho raha hai, body bilkul thandi pad gayi hai.\", \"language\": \"hinglish\"}"
+  },
+  "b24243725dd18bc71c1e197bf5ac3c702b7d58950a62795363d237284566c2ab": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-015\", \"source_message_id\": \"MSG-015\", \"emergency_type\": \"stranded_travellers\", \"village_id\": \"V04\", \"village\": \"Thandapani\", \"people_affected\": 1, \"severity\": \"MEDIUM\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"rescue_vehicle\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"MEDIUM stranded travellers at Thandapani\", \"source_message\": \"Help!! Thandapani side mein kuch gadbad ho gayi hai bahut baraf hai jaldi aao!\", \"language\": \"hinglish\"}"
+  },
+  "b55aaafa4e6738b841f0ad1eb5bfa76c9a96492568168d537e0bb063c9865419": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-002\", \"resource_id\": \"RES-VEH-01\", \"road_id\": \"ROAD-16\", \"rationale\": \"Replanning after helicopter block: attempting rescue_vehicle via ROAD-16.\"}"
+  },
+  "b75919765e1236464fce7a8ff03d0f8a97962b49faaa463dd517e6f3ed0fed7f": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-011\", \"resource_id\": \"RES-VEH-01\", \"road_id\": \"ROAD-10\", \"rationale\": \"Dispatch rescue_vehicle for CRITICAL avalanche incident.\"}"
+  },
+  "b8aec88615f608aae93a660b2b7fea279df550e4ad8d47e2eeeff57c8fd1f1f8": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-043\", \"source_message_id\": \"MSG-043\", \"emergency_type\": \"heavy_snowfall_road_block\", \"village_id\": \"V06\", \"village\": \"Nandakot\", \"people_affected\": 0, \"severity\": \"MEDIUM\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"snow_clearing_team\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"MEDIUM heavy snowfall road block at Nandakot\", \"source_message\": \"Snowfall intensifying near Nandakot pass, visibility near zero and trees down across lane.\", \"language\": \"en\"}"
+  },
+  "bb99c923aa9da0b96d99d00268e9519b8953fb468acf9a309058b8d2dd034b43": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-003\", \"source_message_id\": \"MSG-003\", \"emergency_type\": \"hypothermia_frostbite\", \"village_id\": \"V02\", \"village\": \"Deodarwadi\", \"people_affected\": 1, \"severity\": \"LOW\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"ambulance\", \"protocol_topic\": \"hypothermia_triage\", \"summary\": \"LOW hypothermia frostbite at Deodarwadi\", \"source_message\": \"Minor frostnip reported on fingers of a shopkeeper in Deodarwadi, conscious and walking, asking for ambulance.\", \"language\": \"en\"}"
+  },
+  "c10657cd000b63d423028435636f0d208edb1c695d45d7bce2d638052751696a": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-008\", \"resource_id\": \"RES-AVA-02\", \"road_id\": \"ROAD-09\", \"rationale\": \"Dispatch avalanche_rescue_team for CRITICAL avalanche incident.\"}"
+  },
+  "c2e826b39863aabaeb150b8bc88be4845726ed21fcba5b1197999b45faeede3f": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-019\", \"source_message_id\": \"MSG-019\", \"emergency_type\": \"hypothermia_frostbite\", \"village_id\": \"V03\", \"village\": \"Buransghat\", \"people_affected\": 1, \"severity\": \"LOW\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"ambulance\", \"protocol_topic\": \"hypothermia_triage\", \"summary\": \"LOW hypothermia frostbite at Buransghat\", \"source_message\": \"Buransghat mein ek tourist ko halka cold aur ankle sprain hai, ambulance bhej sakte ho kya?\", \"language\": \"hinglish\"}"
+  },
+  "c62fc22851f273c09bf19f2990ae5697669f7b12bfc1fe7f517b2909e6765343": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-013\", \"source_message_id\": \"MSG-013\", \"emergency_type\": \"power_outage\", \"village_id\": \"V09\", \"village\": \"Pindari Bend\", \"people_affected\": 120, \"severity\": \"MEDIUM\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"generator\", \"protocol_topic\": \"power_outage_vulnerability\", \"summary\": \"MEDIUM power outage at Pindari Bend\", \"source_message\": \"Pindari Bend mein transformer blast ho gaya baraf se, bijli nahi hai 4 ghante se.\", \"language\": \"hinglish\"}"
+  },
+  "d70865e358d55f35454bf6b64aa9072b551ca7fce55a36fafaf00860fca1749c": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-013\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "d7abcce4a39113faa04106133adcc7b9b55890f6c1b0289731dd74ee32d3b928": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-005\", \"source_message_id\": \"MSG-005\", \"emergency_type\": \"hypothermia_frostbite\", \"village_id\": \"V11\", \"village\": \"Rishiganga\", \"people_affected\": 2, \"severity\": \"CRITICAL\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"ambulance\", \"protocol_topic\": \"hypothermia_triage\", \"summary\": \"CRITICAL hypothermia frostbite at Rishiganga\", \"source_message\": \"Rishiganga गांव में दो बच्चों के हाथ-पैर सुन्न पड़ गए हैं, तेज कंपकंपी और फ्रॉस्टबाइट के लक्षण हैं।\", \"language\": \"hi\"}"
+  },
+  "db52992d436e2fdbfa4465c129810780e8b83828d081873c527ddd259fffede9": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-002\", \"source_message_id\": \"MSG-002\", \"emergency_type\": \"hypothermia_frostbite\", \"village_id\": \"V12\", \"village\": \"Meghdoot Valley\", \"people_affected\": 1, \"severity\": \"CRITICAL\", \"estimated_flight_time_min\": 22, \"location_consent\": false, \"needs_helicopter\": true, \"recommended_resource_kind\": \"helicopter\", \"protocol_topic\": \"hypothermia_triage\", \"summary\": \"CRITICAL hypothermia frostbite at Meghdoot Valley\", \"source_message\": \"Emergency Meghdoot Valley!! Dada ji unconscious hain severe hypothermia aur frostbite se, saans kam chal rahi hai. Road poori tarah band hai, bina helicopter evacuation nahi ho payega!\", \"language\": \"hinglish\"}"
+  },
+  "dcd22414bffa638ab00c21a84a12181ef05a7798e220cf9d76e336466d7e8378": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-030\", \"source_message_id\": \"MSG-030\", \"emergency_type\": \"stranded_travellers\", \"village_id\": \"V06\", \"village\": \"Nandakot\", \"people_affected\": 1, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"rescue_vehicle\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"HIGH stranded travellers at Nandakot\", \"source_message\": \"Nandakot के पास... आवाज कट रही है... कुछ लोग फंस गए हैं शायद... जल्दी...\", \"language\": \"hi\"}"
+  },
+  "de23c2e8ad22e0d464ca8627c80b10af32f6aeb479753beee9904def40ae692c": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-042\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "de84bb83f3c4deb10e775c74d08ad391feb2d03d4212fa316fd52a3bf85a7356": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-042\", \"source_message_id\": \"MSG-042\", \"emergency_type\": \"power_outage\", \"village_id\": \"V12\", \"village\": \"Meghdoot Valley\", \"people_affected\": 410, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"generator\", \"protocol_topic\": \"power_outage_vulnerability\", \"summary\": \"HIGH power outage at Meghdoot Valley\", \"source_message\": \"Power grid line snapped in Meghdoot Valley. Whole settlement in darkness and heating off.\", \"language\": \"en\"}"
+  },
+  "e0a7fb0085a1574cfe9e06d071a82fbabf14731ca5b8084aa45e9710a2e2194d": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-033\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "e0d93c6120b32dcd6161efdb5f729986a40c155af5484cbb9633391e975518d6": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-050\", \"source_message_id\": \"MSG-050\", \"emergency_type\": \"shelter_supply_shortage\", \"village_id\": \"V07\", \"village\": \"Chamba Khal\", \"people_affected\": 36, \"severity\": \"MEDIUM\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"supply_convoy\", \"protocol_topic\": \"shelter_minimum_reserve\", \"summary\": \"MEDIUM shelter supply shortage at Chamba Khal\", \"source_message\": \"Chamba Khal आश्रय केंद्र में कंबल और मेडिकल किट कम पड़ रहे हैं, अतिरिक्त सप्लाई भेजें।\", \"language\": \"hi\"}"
+  },
+  "e1000fada5adb6862bbb2487f0e18159a832ae8b527229ea7f6027b8823b6e5a": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-036\", \"resource_id\": \"RES-CONV-02\", \"road_id\": \"ROAD-03\", \"rationale\": \"Resupply low-stock shelter before minimum reserve is breached.\"}"
+  },
+  "e29794c60f2ae47f98d66670ec63c020c5846de431f39663c3dc04bc8235f0d5": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-049\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "e51d463095395bc5174a402a4b9d01bd653a8df6ae4d18ea96899dc515259d8b": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-047\", \"source_message_id\": \"MSG-047\", \"emergency_type\": \"stranded_travellers\", \"village_id\": \"V06\", \"village\": \"Nandakot\", \"people_affected\": 5, \"severity\": \"MEDIUM\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"rescue_vehicle\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"MEDIUM stranded travellers at Nandakot\", \"source_message\": \"Nandakot bypass pe 5 bikers phanse hain, raat ho gayi aur baraf badh rahi hai.\", \"language\": \"hinglish\"}"
+  },
+  "e591056e6455a8b16d06a7f3b8054fafe699bb1578537f65104e3f67fd8e4582": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-032\", \"source_message_id\": \"MSG-032\", \"emergency_type\": \"stranded_travellers\", \"village_id\": \"V02\", \"village\": \"Deodarwadi\", \"people_affected\": 7, \"severity\": \"MEDIUM\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"rescue_vehicle\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"MEDIUM stranded travellers at Deodarwadi\", \"source_message\": \"Deodarwadi पुल के पास 3 गाड़ियां फंस गई हैं, लोग शेल्टर जाना चाहते हैं।\", \"language\": \"hi\"}"
+  },
+  "e8e464f5b5ed131e2165bbfbe641e640d9cec9b3516836759de73ee8733a906d": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-012\", \"source_message_id\": \"MSG-012\", \"emergency_type\": \"heavy_snowfall_road_block\", \"village_id\": \"V04\", \"village\": \"Thandapani\", \"people_affected\": 0, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"snow_clearing_team\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"HIGH heavy snowfall road block at Thandapani\", \"source_message\": \"Landslide and snowbank blocking Thandapani upper bend. Ambulances cannot climb without clearing.\", \"language\": \"en\"}"
+  },
+  "eb2ae2beba4c2fe301464b5b4fe39770a67a2d3d2b5695de761176392c90d18b": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-020\", \"resource_id\": \"SHL-01\", \"shelter_id\": \"SHL-01\", \"shelter_delta\": {\"beds\": 2, \"fuel_liters\": 5, \"food_rations\": 5, \"medical_kits\": 1}, \"rationale\": \"Allocate within shelter minimum reserve.\"}"
+  },
+  "eb9873837a54b6592131100cba567aaf482c36cd93d8bfd6fc2b69339593bd6a": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-024\", \"source_message_id\": \"MSG-024\", \"emergency_type\": \"power_outage\", \"village_id\": \"V11\", \"village\": \"Rishiganga\", \"people_affected\": 590, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"generator\", \"protocol_topic\": \"power_outage_vulnerability\", \"summary\": \"HIGH power outage at Rishiganga\", \"source_message\": \"Rishiganga में शाम 6 बजे से बिजली पूरी तरह गुल है, हीटर बंद हैं और तापमान -8 डिग्री है।\", \"language\": \"hi\"}"
+  },
+  "ecdea585a17071e6b743e82c7dc0396cafb2fd25f4c81e1b912d031ffc35a2fe": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-025\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "eda59b8b1e09017c5d3a93e3220d8ec85b0e32b70d6c828e3c34f105860b5134": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-039\", \"source_message_id\": \"MSG-039\", \"emergency_type\": \"hypothermia_frostbite\", \"village_id\": \"V04\", \"village\": \"Thandapani\", \"people_affected\": 1, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"ambulance\", \"protocol_topic\": \"hypothermia_triage\", \"summary\": \"HIGH hypothermia frostbite at Thandapani\", \"source_message\": \"Thandapani में एक बुजुर्ग महिला को ठंड से बहुत तेज बुखार और सुस्ती है, एंबुलेंस चाहिए।\", \"language\": \"hi\"}"
+  },
+  "ee1a9686a326ead40167b0e05d86e88aeb8f5c8d47fa92b0375b8a83da75076d": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-011\", \"resource_id\": \"RES-MED-01\", \"road_id\": \"ROAD-10\", \"rationale\": \"Dispatch medical_team for CRITICAL avalanche incident.\"}"
+  },
+  "f08780b0adc663ca340d1114439176fcf6ca3d9526af60af0e55561c4eb8ddf0": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-010\", \"resource_id\": \"SHL-02\", \"shelter_id\": \"SHL-02\", \"shelter_delta\": {\"beds\": 2, \"fuel_liters\": 5, \"food_rations\": 5, \"medical_kits\": 1}, \"rationale\": \"Allocate within shelter minimum reserve.\"}"
+  },
+  "f0e049838948dd3344e5f1e0f5002594df0219e03e33480447db37a2c3e72d4f": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-043\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "f0e66ba348c19bb3bf3f029c9cd65853386a869b9019f65e19152d60330a62ae": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-050\", \"resource_id\": \"SHL-03\", \"shelter_id\": \"SHL-03\", \"shelter_delta\": {\"beds\": 2, \"fuel_liters\": 5, \"food_rations\": 5, \"medical_kits\": 1}, \"rationale\": \"Allocate within shelter minimum reserve.\"}"
+  },
+  "f23c43090d9306ef11e4ce33cdfcc184a07df5ba24b3bcfceff67353323b8ce9": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-006\", \"source_message_id\": \"MSG-006\", \"emergency_type\": \"avalanche\", \"village_id\": \"V09\", \"village\": \"Pindari Bend\", \"people_affected\": 1, \"severity\": \"CRITICAL\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"avalanche_rescue_team\", \"protocol_topic\": \"avalanche_burial_window\", \"summary\": \"CRITICAL avalanche at Pindari Bend\", \"source_message\": \"Avalanche debris swept across Pindari Bend bridge! One tractor driver missing near the ridge.\", \"language\": \"en\"}"
+  },
+  "f2e7e37d0ee7c949a47194f85773488455954f1bdd14046582a700c92bda289e": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-007\", \"source_message_id\": \"MSG-007\", \"emergency_type\": \"stranded_travellers\", \"village_id\": \"V10\", \"village\": \"Gaurikund Base\", \"people_affected\": 6, \"severity\": \"MEDIUM\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"rescue_vehicle\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"MEDIUM stranded travellers at Gaurikund Base\", \"source_message\": \"Six pilgrims stranded at Gaurikund Base parking lot requesting warm shelter beds.\", \"language\": \"en\"}"
+  },
+  "f39aae9cf64d0ef64e2197263174ced2fe0f5f42f50ba32bd1b1cff2a3bf95e4": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-036\", \"source_message_id\": \"MSG-036\", \"emergency_type\": \"shelter_supply_shortage\", \"village_id\": \"V10\", \"village\": \"Gaurikund Base\", \"people_affected\": 62, \"severity\": \"CRITICAL\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"supply_convoy\", \"protocol_topic\": \"shelter_minimum_reserve\", \"summary\": \"CRITICAL shelter supply shortage at Gaurikund Base\", \"source_message\": \"Gaurikund Base shelter manager reporting: diesel heating fuel down to 165 liters and food rations nearly at reserve floor!\", \"language\": \"en\"}"
+  },
+  "f539409003ec153fcff585fd342a5c40c5c2d901be234dd1fb9e1aa4bdde9f34": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-040\", \"source_message_id\": \"MSG-040\", \"emergency_type\": \"power_outage\", \"village_id\": \"V03\", \"village\": \"Buransghat\", \"people_affected\": 80, \"severity\": \"MEDIUM\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"generator\", \"protocol_topic\": \"power_outage_vulnerability\", \"summary\": \"MEDIUM power outage at Buransghat\", \"source_message\": \"Partial power outage on Buransghat east feeder, street lights and water pump down.\", \"language\": \"en\"}"
+  },
+  "f76b7acf7bcf4ed0ee32b59f5bbc3778393c40a96f7c15c770f087e57b778af7": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-023\", \"source_message_id\": \"MSG-023\", \"emergency_type\": \"heavy_snowfall_road_block\", \"village_id\": \"V02\", \"village\": \"Deodarwadi\", \"people_affected\": 0, \"severity\": \"LOW\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"snow_clearing_team\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"LOW heavy snowfall road block at Deodarwadi\", \"source_message\": \"Deodarwadi mein haalat kharab hai koi team free hai toh bhej do please.\", \"language\": \"hinglish\"}"
+  },
+  "f7a752a254cee655bd58697950d34aec4fe91e957e9d283485d37e3b3e22acdb": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-015\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "f93187cb5dcfe6c8b66396f161bf95d37b4f882e5dd472ecbd1de7137180a8f3": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-021\", \"source_message_id\": \"MSG-021\", \"emergency_type\": \"stranded_travellers\", \"village_id\": \"V09\", \"village\": \"Pindari Bend\", \"people_affected\": 2, \"severity\": \"MEDIUM\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"rescue_vehicle\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"MEDIUM stranded travellers at Pindari Bend\", \"source_message\": \"Two survey engineers stranded at Pindari Bend relay hut, batteries at 10 percent.\", \"language\": \"en\"}"
+  },
+  "fbf57b7de07645cae8c063adb4e8f40de2126ab7a3a3c173d92a0c4e743ce53b": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-001\", \"source_message_id\": \"MSG-001\", \"emergency_type\": \"avalanche\", \"village_id\": \"V08\", \"village\": \"Surya Top\", \"people_affected\": 6, \"severity\": \"CRITICAL\", \"estimated_flight_time_min\": 20, \"location_consent\": false, \"needs_helicopter\": true, \"recommended_resource_kind\": \"helicopter\", \"protocol_topic\": \"avalanche_burial_window\", \"summary\": \"CRITICAL avalanche at Surya Top\", \"source_message\": \"URGENT SOS from Surya Top ridge! Avalanche hit the viewpoint road 10 minutes ago, 6 tourists trapped under snow and road is completely buried. Immediate helicopter rescue needed!\", \"language\": \"en\"}"
+  },
+  "ffeb1e305cb25d3ec1c48c3332f6ea0d2650d930d61f6db44b061b4ab54c7f2c": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "parse_message",
+    "response": "{\"id\": \"INC-MSG-044\", \"source_message_id\": \"MSG-044\", \"emergency_type\": \"avalanche\", \"village_id\": \"V08\", \"village\": \"Surya Top\", \"people_affected\": 6, \"severity\": \"CRITICAL\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"avalanche_rescue_team\", \"protocol_topic\": \"avalanche_burial_window\", \"summary\": \"CRITICAL avalanche at Surya Top\", \"source_message\": \"Surya Top में फिर से हिमस्खलन हुआ है! 6 सैलानी फंसे हैं और रास्ता पूरी तरह बंद है, मदद भेजें!\", \"language\": \"hi\"}"
+  }
+}

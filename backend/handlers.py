@@ -1,7 +1,15 @@
-"""AWS Lambda handlers for Vigilance guard evaluation and supervisor approval.
+"""API Gateway-compatible Lambda handlers for Vigilance.
 
-These handlers work identically against an injected local InMemoryDynamoStore
-(in unit tests) or AWS DynamoDB (`VIGILANCE_USE_AWS=true`), without deploying.
+Endpoints:
+  - POST /surge      -> surge_handler
+  - GET  /incidents  -> incidents_handler
+  - GET  /resources  -> resources_handler
+  - GET  /audit      -> audit_handler
+  - POST /approve    -> approval_handler
+  - POST /guard      -> guard_handler
+
+Uses the local InMemoryDynamoStore by default and switches to AwsDynamoStore
+only when VIGILANCE_USE_AWS=true.
 """
 
 from __future__ import annotations
@@ -10,8 +18,9 @@ import json
 import os
 from typing import Any, Dict, Optional
 
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
+from backend.agent import SEVERITY_RANK, run_surge
 from backend.db import AwsDynamoStore, InMemoryDynamoStore
 from backend.guard import (
     ActionProposal,
@@ -20,12 +29,25 @@ from backend.guard import (
     evaluate_and_execute_guard,
     process_supervisor_approval,
 )
+from backend.model_provider import (
+    CacheMissError,
+    LiveBedrockDisabledError,
+    ModelMode,
+    VigilanceModelProvider,
+)
+from backend.seed import seed_store
 
 _DEFAULT_LOCAL_STORE: Optional[InMemoryDynamoStore] = None
 
 
+class SurgeRequest(BaseModel):
+    limit: Optional[int] = Field(default=None, ge=1, le=200)
+    mode: Optional[ModelMode] = None
+    reset: bool = False
+
+
 def get_store(store: Optional[StoreType] = None) -> StoreType:
-    """Resolve explicit store, AWS DynamoDB store, or module-level in-memory store."""
+    """Resolve explicit store, AWS DynamoDB store, or seeded local in-memory store."""
     if store is not None:
         return store
     if os.getenv("VIGILANCE_USE_AWS", "").lower() in ("1", "true", "yes"):
@@ -36,12 +58,23 @@ def get_store(store: Optional[StoreType] = None) -> StoreType:
     global _DEFAULT_LOCAL_STORE
     if _DEFAULT_LOCAL_STORE is None:
         _DEFAULT_LOCAL_STORE = InMemoryDynamoStore()
+        seed_store(_DEFAULT_LOCAL_STORE)
+    return _DEFAULT_LOCAL_STORE
+
+
+def reset_default_local_store() -> InMemoryDynamoStore:
+    """Reset the module-level local store to a freshly seeded simulation state."""
+    global _DEFAULT_LOCAL_STORE
+    _DEFAULT_LOCAL_STORE = InMemoryDynamoStore()
+    seed_store(_DEFAULT_LOCAL_STORE)
     return _DEFAULT_LOCAL_STORE
 
 
 def _parse_event_body(event: Dict[str, Any]) -> Dict[str, Any]:
     if "body" in event:
         body = event["body"]
+        if body is None:
+            return {}
         if isinstance(body, str):
             return json.loads(body) if body.strip() else {}
         if isinstance(body, dict):
@@ -49,11 +82,19 @@ def _parse_event_body(event: Dict[str, Any]) -> Dict[str, Any]:
     return event
 
 
+def _query_params(event: Dict[str, Any]) -> Dict[str, str]:
+    params = event.get("queryStringParameters") or {}
+    return {str(k): str(v) for k, v in params.items() if v is not None}
+
+
 def _response(status_code: int, payload: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "statusCode": status_code,
-        "headers": {"Content-Type": "application/json"},
-        "body": json.dumps(payload),
+        "headers": {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+        },
+        "body": json.dumps(payload, ensure_ascii=False),
     }
 
 
@@ -73,7 +114,7 @@ def guard_handler(
     *,
     store: Optional[StoreType] = None,
 ) -> Dict[str, Any]:
-    """Lambda entry point for validating and reserving a proposed action."""
+    """Lambda handler for POST /guard."""
     try:
         payload = _parse_event_body(event)
         proposal = ActionProposal.model_validate(payload)
@@ -90,7 +131,7 @@ def approval_handler(
     *,
     store: Optional[StoreType] = None,
 ) -> Dict[str, Any]:
-    """Lambda entry point for supervisor approval of pending high-risk dispatches."""
+    """Lambda handler for POST /approve."""
     try:
         payload = _parse_event_body(event)
         approval = ApprovalRequest.model_validate(payload)
@@ -99,3 +140,96 @@ def approval_handler(
 
     decision = process_supervisor_approval(approval, get_store(store))
     return _response(_decision_status_code(decision.status), decision.model_dump())
+
+
+def surge_handler(
+    event: Dict[str, Any],
+    context: Any = None,
+    *,
+    store: Optional[StoreType] = None,
+    provider: Optional[VigilanceModelProvider] = None,
+) -> Dict[str, Any]:
+    """Lambda handler for POST /surge — processes seeded distress messages."""
+    try:
+        payload = _parse_event_body(event)
+        req = SurgeRequest.model_validate(payload)
+    except (ValidationError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        return _response(400, {"error": "Invalid surge request", "details": str(exc)})
+
+    active_store = get_store(store)
+    if req.reset and isinstance(active_store, InMemoryDynamoStore):
+        seed_store(active_store, reset_local=True)
+
+    try:
+        active_provider = provider or VigilanceModelProvider(mode=req.mode)
+    except ValueError as exc:
+        return _response(400, {"error": "Invalid MODEL_MODE", "details": str(exc)})
+
+    try:
+        summary = run_surge(active_store, active_provider, limit=req.limit)
+    except CacheMissError as exc:
+        return _response(422, {"error": "Replay cache miss", "details": str(exc)})
+    except LiveBedrockDisabledError as exc:
+        return _response(503, {"error": "Live Bedrock disabled", "details": str(exc)})
+
+    return _response(200, summary)
+
+
+def incidents_handler(
+    event: Dict[str, Any],
+    context: Any = None,
+    *,
+    store: Optional[StoreType] = None,
+) -> Dict[str, Any]:
+    """Lambda handler for GET /incidents."""
+    params = _query_params(event)
+    status_filter = params.get("status")
+    items = get_store(store).scan("Incidents")
+    if status_filter:
+        items = [i for i in items if i.get("status") == status_filter]
+    items.sort(key=lambda i: (SEVERITY_RANK.get(str(i.get("severity")), 9), str(i.get("id"))))
+    return _response(
+        200,
+        {"is_simulation": True, "count": len(items), "items": items},
+    )
+
+
+def resources_handler(
+    event: Dict[str, Any],
+    context: Any = None,
+    *,
+    store: Optional[StoreType] = None,
+) -> Dict[str, Any]:
+    """Lambda handler for GET /resources."""
+    params = _query_params(event)
+    kind_filter = params.get("kind")
+    status_filter = params.get("status")
+    items = get_store(store).scan("Resources")
+    if kind_filter:
+        items = [r for r in items if r.get("kind") == kind_filter]
+    if status_filter:
+        items = [r for r in items if r.get("status") == status_filter]
+    items.sort(key=lambda r: str(r.get("id")))
+    return _response(
+        200,
+        {"is_simulation": True, "count": len(items), "items": items},
+    )
+
+
+def audit_handler(
+    event: Dict[str, Any],
+    context: Any = None,
+    *,
+    store: Optional[StoreType] = None,
+) -> Dict[str, Any]:
+    """Lambda handler for GET /audit."""
+    params = _query_params(event)
+    result_filter = params.get("cedar_result")
+    items = get_store(store).scan("AuditLog")
+    if result_filter:
+        items = [a for a in items if a.get("cedar_result") == result_filter]
+    items.sort(key=lambda a: (str(a.get("time", "")), str(a.get("id", ""))))
+    return _response(
+        200,
+        {"is_simulation": True, "count": len(items), "items": items},
+    )

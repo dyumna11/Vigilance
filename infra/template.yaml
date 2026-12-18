@@ -2,15 +2,70 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >
   Vigilance - Winter Mountain Emergency Coordinator (Simulation on synthetic data).
-  Foundation stack: DynamoDB tables only (on-demand billing, us-east-1).
+  Serverless stack for us-east-1: 7 on-demand DynamoDB tables, throttled API Gateway,
+  and 256MB Python 3.12 Lambda functions. No VPC, NAT Gateway, OpenSearch, or SageMaker.
 
 Parameters:
   TablePrefix:
     Type: String
     Default: vigilance
     Description: Prefix for all Vigilance DynamoDB table names.
+  ModelMode:
+    Type: String
+    Default: replay
+    AllowedValues:
+      - mock
+      - replay
+      - live
+    Description: Model mode for agents (mock or replay by default; live requires account verification).
+  AllowLiveBedrock:
+    Type: String
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: Safety gate preventing live Bedrock calls until account verification completes.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    MemorySize: 256
+    Timeout: 30
+    CodeUri: ..
+    Environment:
+      Variables:
+        VIGILANCE_USE_AWS: "true"
+        VIGILANCE_TABLE_PREFIX: !Ref TablePrefix
+        MODEL_MODE: !Ref ModelMode
+        VIGILANCE_ALLOW_LIVE_BEDROCK: !Ref AllowLiveBedrock
+        BEDROCK_MODEL_ID: amazon.nova-lite-v1:0
+    Tags:
+      project: vigilance
 
 Resources:
+  # ---------------------------------------------------------------------------
+  # API Gateway (throttled to protect credits)
+  # ---------------------------------------------------------------------------
+  VigilanceApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub "${TablePrefix}-api"
+      StageName: prod
+      MethodSettings:
+        - ResourcePath: "/*"
+          HttpMethod: "*"
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 5
+      Cors:
+        AllowMethods: "'GET,POST,OPTIONS'"
+        AllowHeaders: "'Content-Type,Authorization'"
+        AllowOrigin: "'*'"
+      Tags:
+        project: vigilance
+
+  # ---------------------------------------------------------------------------
+  # DynamoDB Tables (on-demand PAY_PER_REQUEST)
+  # ---------------------------------------------------------------------------
   IncidentsTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -116,7 +171,147 @@ Resources:
         - Key: project
           Value: vigilance
 
+  # ---------------------------------------------------------------------------
+  # Lambda Functions (256 MB, <= 30s timeout, Python 3.12)
+  # ---------------------------------------------------------------------------
+  SurgeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${TablePrefix}-surge"
+      Handler: backend.handlers.surge_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref IncidentsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ResourcesTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref RoadsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SheltersTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref ProtocolsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AuditLogTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+              Resource: "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-lite-v1:0"
+      Events:
+        SurgePost:
+          Type: Api
+          Properties:
+            RestApiId: !Ref VigilanceApi
+            Path: /surge
+            Method: post
+
+  IncidentsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${TablePrefix}-incidents"
+      Handler: backend.handlers.incidents_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref IncidentsTable
+      Events:
+        IncidentsGet:
+          Type: Api
+          Properties:
+            RestApiId: !Ref VigilanceApi
+            Path: /incidents
+            Method: get
+
+  ResourcesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${TablePrefix}-resources"
+      Handler: backend.handlers.resources_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ResourcesTable
+      Events:
+        ResourcesGet:
+          Type: Api
+          Properties:
+            RestApiId: !Ref VigilanceApi
+            Path: /resources
+            Method: get
+
+  AuditFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${TablePrefix}-audit"
+      Handler: backend.handlers.audit_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref AuditLogTable
+      Events:
+        AuditGet:
+          Type: Api
+          Properties:
+            RestApiId: !Ref VigilanceApi
+            Path: /audit
+            Method: get
+
+  ApproveFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${TablePrefix}-approve"
+      Handler: backend.handlers.approval_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref IncidentsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ResourcesTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref RoadsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SheltersTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AuditLogTable
+      Events:
+        ApprovePost:
+          Type: Api
+          Properties:
+            RestApiId: !Ref VigilanceApi
+            Path: /approve
+            Method: post
+
+  GuardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${TablePrefix}-guard"
+      Handler: backend.handlers.guard_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref IncidentsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ResourcesTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref RoadsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SheltersTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AuditLogTable
+      Events:
+        GuardPost:
+          Type: Api
+          Properties:
+            RestApiId: !Ref VigilanceApi
+            Path: /guard
+            Method: post
+
 Outputs:
+  ApiEndpoint:
+    Description: API Gateway prod stage URL
+    Value: !Sub "https://${VigilanceApi}.execute-api.${AWS::Region}.amazonaws.com/prod"
   IncidentsTableName:
     Description: DynamoDB table name for Incidents
     Value: !Ref IncidentsTable
