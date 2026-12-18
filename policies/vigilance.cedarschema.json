@@ -1,0 +1,82 @@
+{
+  "": {
+    "entityTypes": {
+      "Role": {},
+      "Agent": {
+        "memberOfTypes": ["Role"],
+        "shape": {
+          "type": "Record",
+          "attributes": {
+            "role_name": { "type": "String" }
+          }
+        }
+      },
+      "EmergencyResource": {
+        "shape": {
+          "type": "Record",
+          "attributes": {
+            "kind": { "type": "String" },
+            "status": { "type": "String" }
+          }
+        }
+      }
+    },
+    "actions": {
+      "AssignHelicopter": {
+        "appliesTo": {
+          "principalTypes": ["Agent"],
+          "resourceTypes": ["EmergencyResource"],
+          "context": {
+            "type": "Record",
+            "attributes": {
+              "severity": { "type": "String" },
+              "weather_window_min": { "type": "Long" },
+              "flight_time_min": { "type": "Long" },
+              "supervisor_approved": { "type": "Boolean" },
+              "resource_status": { "type": "String" }
+            }
+          }
+        }
+      },
+      "Dispatch": {
+        "appliesTo": {
+          "principalTypes": ["Agent"],
+          "resourceTypes": ["EmergencyResource"],
+          "context": {
+            "type": "Record",
+            "attributes": {
+              "severity": { "type": "String" },
+              "route_status": { "type": "String" },
+              "alt_mode": { "type": "String" },
+              "resource_kind": { "type": "String" },
+              "resource_status": { "type": "String" },
+              "available_ambulances": { "type": "Long" },
+              "requires_shelter_reserve_check": { "type": "Boolean" },
+              "shelter_after_beds": { "type": "Long" },
+              "shelter_min_beds": { "type": "Long" },
+              "shelter_after_fuel": { "type": "Long" },
+              "shelter_min_fuel": { "type": "Long" },
+              "shelter_after_food": { "type": "Long" },
+              "shelter_min_food": { "type": "Long" },
+              "shelter_after_medical": { "type": "Long" },
+              "shelter_min_medical": { "type": "Long" }
+            }
+          }
+        }
+      },
+      "ShareLocation": {
+        "appliesTo": {
+          "principalTypes": ["Agent"],
+          "resourceTypes": ["EmergencyResource"],
+          "context": {
+            "type": "Record",
+            "attributes": {
+              "severity": { "type": "String" },
+              "location_consent": { "type": "Boolean" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

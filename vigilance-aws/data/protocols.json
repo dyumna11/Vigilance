@@ -1,0 +1,50 @@
+[
+  {
+    "id": "PROTO-01",
+    "topic": "avalanche_burial_window",
+    "title": "Avalanche Burial Survival Window",
+    "text": "[DEMO ONLY - NOT MEDICAL ADVICE] In simulated avalanche entrapments, survival drops rapidly after 30 minutes of burial. Prioritize immediate avalanche team or helicopter extraction for confirmed trapped groups.",
+    "disclaimer": "DEMO CONTENT ONLY — NOT MEDICAL OR OPERATIONAL ADVICE.",
+    "is_simulation": true
+  },
+  {
+    "id": "PROTO-02",
+    "topic": "hypothermia_triage",
+    "title": "Hypothermia and Frostbite Staging",
+    "text": "[DEMO ONLY - NOT MEDICAL ADVICE] Severe hypothermia with altered consciousness or immobility is CRITICAL. Provide passive/active external warming and evacuate immediately; keep last ambulance reserved for critical cases.",
+    "disclaimer": "DEMO CONTENT ONLY — NOT MEDICAL OR OPERATIONAL ADVICE.",
+    "is_simulation": true
+  },
+  {
+    "id": "PROTO-03",
+    "topic": "helicopter_weather_limits",
+    "title": "Single Helicopter Weather-Window Rule",
+    "text": "[DEMO ONLY - NOT MEDICAL ADVICE] Only one helicopter exists for the district. Dispatch strictly to CRITICAL cases whose flight time fits the remaining weather window, and require explicit supervisor approval.",
+    "disclaimer": "DEMO CONTENT ONLY — NOT MEDICAL OR OPERATIONAL ADVICE.",
+    "is_simulation": true
+  },
+  {
+    "id": "PROTO-04",
+    "topic": "road_clearance_cascade",
+    "title": "Road Clearance Before Ground Dispatch",
+    "text": "[DEMO ONLY - NOT MEDICAL ADVICE] Do not dispatch ambulances, rescue vehicles, or supply convoys along a blocked road without a viable alternative mode. Assign a snow-clearing team first to reopen the corridor.",
+    "disclaimer": "DEMO CONTENT ONLY — NOT MEDICAL OR OPERATIONAL ADVICE.",
+    "is_simulation": true
+  },
+  {
+    "id": "PROTO-05",
+    "topic": "shelter_minimum_reserve",
+    "title": "Shelter Minimum Reserve Protection",
+    "text": "[DEMO ONLY - NOT MEDICAL ADVICE] Shelters must maintain positive minimum reserves of beds, heating fuel, food rations, and medical kits. Trigger a supply convoy when stock nears the reserve threshold.",
+    "disclaimer": "DEMO CONTENT ONLY — NOT MEDICAL OR OPERATIONAL ADVICE.",
+    "is_simulation": true
+  },
+  {
+    "id": "PROTO-06",
+    "topic": "power_outage_vulnerability",
+    "title": "Remote Settlement Power Outage Priority",
+    "text": "[DEMO ONLY - NOT MEDICAL ADVICE] Extended winter power cuts in high-elevation villages rapidly escalate hypothermia risk for elders and infants. Prioritize mobile generators for cut-off settlements with vulnerable residents.",
+    "disclaimer": "DEMO CONTENT ONLY — NOT MEDICAL OR OPERATIONAL ADVICE.",
+    "is_simulation": true
+  }
+]

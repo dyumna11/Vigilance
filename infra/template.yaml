@@ -1,0 +1,140 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Vigilance - Winter Mountain Emergency Coordinator (Simulation on synthetic data).
+  Foundation stack: DynamoDB tables only (on-demand billing, us-east-1).
+
+Parameters:
+  TablePrefix:
+    Type: String
+    Default: vigilance
+    Description: Prefix for all Vigilance DynamoDB table names.
+
+Resources:
+  IncidentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}-Incidents"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      Tags:
+        - Key: project
+          Value: vigilance
+
+  ResourcesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}-Resources"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      Tags:
+        - Key: project
+          Value: vigilance
+
+  AssignmentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}-Assignments"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      Tags:
+        - Key: project
+          Value: vigilance
+
+  RoadsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}-Roads"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      Tags:
+        - Key: project
+          Value: vigilance
+
+  SheltersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}-Shelters"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      Tags:
+        - Key: project
+          Value: vigilance
+
+  ProtocolsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}-Protocols"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      Tags:
+        - Key: project
+          Value: vigilance
+
+  AuditLogTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}-AuditLog"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      Tags:
+        - Key: project
+          Value: vigilance
+
+Outputs:
+  IncidentsTableName:
+    Description: DynamoDB table name for Incidents
+    Value: !Ref IncidentsTable
+  ResourcesTableName:
+    Description: DynamoDB table name for Resources
+    Value: !Ref ResourcesTable
+  AssignmentsTableName:
+    Description: DynamoDB table name for Assignments
+    Value: !Ref AssignmentsTable
+  RoadsTableName:
+    Description: DynamoDB table name for Roads
+    Value: !Ref RoadsTable
+  SheltersTableName:
+    Description: DynamoDB table name for Shelters
+    Value: !Ref SheltersTable
+  ProtocolsTableName:
+    Description: DynamoDB table name for Protocols
+    Value: !Ref ProtocolsTable
+  AuditLogTableName:
+    Description: DynamoDB table name for AuditLog
+    Value: !Ref AuditLogTable
