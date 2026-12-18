@@ -1,0 +1,153 @@
+"""Local HTTP API server bridging Vigilance Lambda handlers for the React dashboard.
+
+Delegates `/surge`, `/incidents`, `/resources`, `/audit`, `/approve`, and `/guard`
+directly to `backend.handlers` without modifying Prompts 1-3 handler contracts,
+and exposes read-only local state views for `/district-graph`, `/shelters`, and
+`/protocols`.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any, Dict, Optional
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from backend.generate_data import DEFAULT_DATA_DIR
+from backend.handlers import (
+    approval_handler,
+    audit_handler,
+    get_store,
+    guard_handler,
+    incidents_handler,
+    resources_handler,
+    surge_handler,
+)
+from backend.operations import forecast_supply, get_protocol, list_protocols
+
+app = FastAPI(
+    title="Vigilance Local Control-Room API",
+    description="Simulation-only local API wrapping Vigilance Lambda handlers.",
+    version="0.1.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def _lambda_to_json_response(lambda_resp: Dict[str, Any]) -> JSONResponse:
+    status_code = int(lambda_resp.get("statusCode", 200))
+    raw_body = lambda_resp.get("body", "{}")
+    content = json.loads(raw_body) if isinstance(raw_body, str) else raw_body
+    return JSONResponse(status_code=status_code, content=content)
+
+
+async def _raw_body_str(request: Request) -> str:
+    raw = await request.body()
+    return raw.decode("utf-8") if raw else "{}"
+
+
+@app.get("/health")
+def health() -> Dict[str, Any]:
+    return {
+        "status": "ok",
+        "is_simulation": True,
+        "default_mode": "replay",
+    }
+
+
+@app.post("/surge")
+async def post_surge(request: Request) -> JSONResponse:
+    body = await _raw_body_str(request)
+    return _lambda_to_json_response(surge_handler({"body": body}))
+
+
+@app.get("/incidents")
+def get_incidents(status: Optional[str] = None) -> JSONResponse:
+    params = {"status": status} if status else {}
+    return _lambda_to_json_response(incidents_handler({"queryStringParameters": params}))
+
+
+@app.get("/resources")
+def get_resources(kind: Optional[str] = None, status: Optional[str] = None) -> JSONResponse:
+    params: Dict[str, str] = {}
+    if kind:
+        params["kind"] = kind
+    if status:
+        params["status"] = status
+    return _lambda_to_json_response(resources_handler({"queryStringParameters": params}))
+
+
+@app.get("/audit")
+def get_audit(cedar_result: Optional[str] = None) -> JSONResponse:
+    params = {"cedar_result": cedar_result} if cedar_result else {}
+    return _lambda_to_json_response(audit_handler({"queryStringParameters": params}))
+
+
+@app.post("/approve")
+async def post_approve(request: Request) -> JSONResponse:
+    body = await _raw_body_str(request)
+    return _lambda_to_json_response(approval_handler({"body": body}))
+
+
+@app.post("/guard")
+async def post_guard(request: Request) -> JSONResponse:
+    body = await _raw_body_str(request)
+    return _lambda_to_json_response(guard_handler({"body": body}))
+
+
+@app.get("/district-graph")
+def get_district_graph() -> Dict[str, Any]:
+    store = get_store()
+    graph_path = DEFAULT_DATA_DIR / "district_graph.json"
+    graph_raw = json.loads(graph_path.read_text(encoding="utf-8"))
+    roads = sorted(store.scan("Roads"), key=lambda r: str(r.get("id", "")))
+    return {
+        "is_simulation": True,
+        "district_name": graph_raw.get("district_name", "Rudragiri Hill District (Simulation)"),
+        "seed": graph_raw.get("seed", 42),
+        "villages": graph_raw.get("villages", []),
+        "roads": roads or graph_raw.get("roads", []),
+    }
+
+
+@app.get("/shelters")
+def get_shelters() -> Dict[str, Any]:
+    store = get_store()
+    shelters = sorted(store.scan("Shelters"), key=lambda s: str(s.get("id", "")))
+    enriched = [{**s, "forecast": forecast_supply(s)} for s in shelters]
+    return {
+        "is_simulation": True,
+        "count": len(enriched),
+        "items": enriched,
+    }
+
+
+@app.get("/protocols")
+def get_all_protocols() -> Dict[str, Any]:
+    store = get_store()
+    items = list_protocols(store=store)
+    return {
+        "is_simulation": True,
+        "count": len(items),
+        "items": items,
+    }
+
+
+@app.get("/protocols/{topic}")
+def get_single_protocol(topic: str) -> Dict[str, Any]:
+    store = get_store()
+    return get_protocol(topic, store=store)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("backend.local_server:app", host="127.0.0.1", port=8000, reload=False)

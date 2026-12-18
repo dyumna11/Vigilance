@@ -1,0 +1,59 @@
+[
+  {
+    "id": "SHL-01",
+    "name": "Kailashpur Relief Shelter",
+    "village_id": "V01",
+    "village": "Kailashpur",
+    "beds_total": 120,
+    "beds_free": 68,
+    "fuel_liters": 900,
+    "food_rations": 450,
+    "medical_kits": 65,
+    "minimum_reserve": {
+      "beds": 15,
+      "fuel_liters": 200,
+      "food_rations": 100,
+      "medical_kits": 15
+    },
+    "status": "operational",
+    "is_simulation": true
+  },
+  {
+    "id": "SHL-02",
+    "name": "Gaurikund Community Shelter",
+    "village_id": "V10",
+    "village": "Gaurikund Base",
+    "beds_total": 80,
+    "beds_free": 18,
+    "fuel_liters": 165,
+    "food_rations": 92,
+    "medical_kits": 14,
+    "minimum_reserve": {
+      "beds": 10,
+      "fuel_liters": 150,
+      "food_rations": 80,
+      "medical_kits": 10
+    },
+    "status": "low_supply_warning",
+    "is_simulation": true
+  },
+  {
+    "id": "SHL-03",
+    "name": "Chamba Khal Heated Refuge",
+    "village_id": "V07",
+    "village": "Chamba Khal",
+    "beds_total": 60,
+    "beds_free": 24,
+    "fuel_liters": 420,
+    "food_rations": 210,
+    "medical_kits": 28,
+    "minimum_reserve": {
+      "beds": 8,
+      "fuel_liters": 120,
+      "food_rations": 60,
+      "medical_kits": 8
+    },
+    "status": "operational",
+    "is_simulation": true
+  }
+]
