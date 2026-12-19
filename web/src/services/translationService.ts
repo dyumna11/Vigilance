@@ -12,17 +12,30 @@ import type {
 export interface TranslationServiceAdapter {
   readonly id: string;
   readonly displayName: string;
-  translate(text: string, selectedLanguage: VoiceLanguageOption): Promise<TranslateResponse>;
+  translate(
+    text: string,
+    selectedLanguage: VoiceLanguageOption,
+    options?: {
+      villageHint?: string | null;
+      provider?: string;
+      model?: string | null;
+    }
+  ): Promise<TranslateResponse>;
 }
 
 export function createBackendTranslationService(): TranslationServiceAdapter {
   return {
     id: "backend_translate_endpoint",
-    displayName: "Vigilance Backend Translator (Local Emergency Lexicon)",
+    displayName: "Vigilance Backend Translator (Ollama Primary + Local Lexicon Fallback)",
 
     async translate(
       text: string,
-      selectedLanguage: VoiceLanguageOption
+      selectedLanguage: VoiceLanguageOption,
+      options?: {
+        villageHint?: string | null;
+        provider?: string;
+        model?: string | null;
+      }
     ): Promise<TranslateResponse> {
       const cleaned = text.trim();
       if (!cleaned) {
@@ -47,7 +60,7 @@ export function createBackendTranslationService(): TranslationServiceAdapter {
       }
 
       try {
-        return await translateTranscript(cleaned, selectedLanguage);
+        return await translateTranscript(cleaned, selectedLanguage, options);
       } catch (err) {
         const message =
           err instanceof Error ? err.message : "Translation service request failed.";

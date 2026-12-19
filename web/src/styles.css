@@ -2118,3 +2118,91 @@ body {
 .voice-llm-note {
   margin: 0 0 10px;
 }
+
+.whisper-stepper-panel {
+  padding: 10px 14px;
+  height: auto;
+}
+
+.whisper-stepper {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 960px) {
+  .whisper-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.whisper-step {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--panel-alt);
+  font-size: 0.78rem;
+}
+
+.whisper-step.status-processing {
+  border-color: rgba(251, 191, 36, 0.55);
+}
+
+.whisper-step.status-completed {
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+.whisper-step.status-escalated {
+  border-color: rgba(251, 191, 36, 0.65);
+}
+
+.whisper-step.status-failed {
+  border-color: rgba(248, 113, 113, 0.6);
+}
+
+.whisper-step-label {
+  font-weight: 600;
+}
+
+.voice-progress-note {
+  font-size: 0.78rem;
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+
+.voice-retry-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.voice-verify-card {
+  margin-top: 10px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  background: rgba(251, 191, 36, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 0.82rem;
+}
+
+.voice-verify-card p {
+  margin: 0;
+}
+
+.voice-verify-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -5,6 +5,7 @@ import App from "../App";
 import districtGraph from "../data/district_graph.json";
 import sheltersSeed from "../data/shelters.json";
 import { CallForHelpPage } from "../pages/CallForHelpPage";
+import type { AudioRecorderAdapter } from "../services/audioRecorder";
 import type { SpeechRecognitionAdapter, SpeechRecognitionCallbacks } from "../services/speechRecognition";
 import type { Incident, Shelter, VoiceIntakeResponse } from "../types";
 import { forecast_supply } from "../utils/supplyForecast";
@@ -361,6 +362,253 @@ describe("CallForHelpPage & Control Room Integration", () => {
           "We are stranded in the snow, an elderly person's health is deteriorating here."
         )
       ).toBeInTheDocument();
+    });
+  });
+
+  it("captures audio via MediaRecorder, transcribes via POST /transcribe, translates via Ollama, and requires caller confirmation before triage", async () => {
+    const stopTrack = vi.fn();
+    const fakeStream = {
+      getTracks: () => [{ stop: stopTrack }],
+    } as unknown as MediaStream;
+
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: vi.fn().mockResolvedValue(fakeStream),
+      },
+    });
+
+    const fakeBlob = new Blob(["WEBM_OPUS_TEST_AUDIO"], { type: "audio/webm;codecs=opus" });
+    const fakeRecorder: AudioRecorderAdapter = {
+      id: "fake_recorder",
+      displayName: "Fake MediaRecorder",
+      isSupported: () => true,
+      getPreferredMimeType: () => "audio/webm;codecs=opus",
+      start: vi.fn(),
+      stop: vi.fn().mockResolvedValue({
+        blob: fakeBlob,
+        mimeType: "audio/webm;codecs=opus",
+        filename: "emergency-recording.webm",
+        sizeBytes: fakeBlob.size,
+      }),
+      abort: vi.fn(),
+    };
+
+    const hindiTranscript = "हम बर्फ में फंस गए हैं, यहाँ एक बुजुर्ग की तबीयत खराब हो रही है।";
+    const englishTranslation =
+      "We are stranded in the snow, an elderly person's health is deteriorating here.";
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/transcribe")) {
+        expect(init?.method).toBe("POST");
+        expect(init?.body).toBeInstanceOf(FormData);
+        return new Response(
+          JSON.stringify({
+            is_simulation: true,
+            status: "transcribed",
+            transcript: hindiTranscript,
+            whisper_language: "hi",
+            detected_language: "hi",
+            language_probability: 0.97,
+            confidence: 0.91,
+            duration_sec: 4.1,
+            model_size: "small",
+            provider: "faster-whisper",
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith("/translate")) {
+        return new Response(
+          JSON.stringify({
+            is_simulation: true,
+            language_detection: {
+              detected_language: "hi",
+              confidence: 0.97,
+              uncertain: false,
+              reason: "Interpreted by ollama (llama3.2:1b).",
+              provider: "ollama:llama3.2:1b",
+            },
+            translation: {
+              original_text: hindiTranscript,
+              english_translation: englishTranslation,
+              source_language: "hi",
+              status: "translated",
+              provider: "ollama:llama3.2:1b",
+              note: "Translated and extracted by ollama (llama3.2:1b).",
+            },
+            extraction: {
+              village_id: "UNKNOWN",
+              village: "Unknown",
+              emergency_type: "hypothermia_frostbite",
+              severity: "CRITICAL",
+              people_affected: 1,
+              medical_or_environmental_risks: ["Elderly person deteriorating"],
+              injuries_or_immediate_risks: ["Elderly person deteriorating"],
+              road_or_weather_concerns: ["Stranded in snow"],
+              requested_assistance: "Medical assistance",
+              missing_info: ["location"],
+              recommended_resource_kind: "ambulance",
+              protocol_topic: "hypothermia_triage",
+            },
+            interpreter: {
+              requested_provider: "auto",
+              provider_used: "ollama",
+              model_used: "llama3.2:1b",
+              fallback_used: false,
+              note: null,
+              summary: "Critical elderly patient stranded in snow (location unknown).",
+            },
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith("/voice-intake")) {
+        const parsedBody = JSON.parse(String(init?.body ?? "{}"));
+        expect(parsedBody.caller_verified).toBe(true);
+        const resp = makeSampleVoiceResponse(hindiTranscript, "web_mic");
+        resp.incident.village = "Unknown";
+        resp.incident.village_id = "UNKNOWN";
+        resp.extraction.village = "Unknown";
+        resp.extraction.village_id = "UNKNOWN";
+        resp.extraction.missing_info = ["location"];
+        return new Response(JSON.stringify(resp), { status: 200 });
+      }
+      return new Response("{}", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const onCreated = vi.fn();
+    const user = userEvent.setup();
+
+    render(
+      <CallForHelpPage
+        villages={districtGraph.villages}
+        onVoiceIncidentCreated={onCreated}
+        onViewIncidentInControlRoom={vi.fn()}
+        audioRecorderFactory={() => fakeRecorder}
+      />
+    );
+
+    // Permission is NOT requested before clicking record
+    expect(screen.getByTestId("mic-permission-status")).toHaveTextContent("Not requested");
+
+    await user.click(screen.getByRole("button", { name: "CALL FOR HELP" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("call-state-badge")).toHaveTextContent("Recording audio");
+      expect(screen.getByTestId("mic-permission-status")).toHaveTextContent("Granted");
+    });
+
+    // Stopping triggers /transcribe + /translate, pauses at Human Verification (no auto-dispatch)
+    await user.click(screen.getByRole("button", { name: "End Call" }));
+
+    await waitFor(() => {
+      expect(stopTrack).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId("call-state-badge")).toHaveTextContent(
+        "Awaiting caller confirmation"
+      );
+      expect(screen.getByLabelText("Original Speech")).toHaveTextContent(hindiTranscript);
+      expect(screen.getByLabelText("English Translation")).toHaveTextContent(englishTranslation);
+      expect(screen.getByLabelText("AI Incident Understanding")).toHaveTextContent(
+        /Unknown \(UNKNOWN\)/i
+      );
+      expect(screen.getByLabelText("AI Incident Understanding")).toHaveTextContent(
+        /Medical assistance/i
+      );
+      expect(screen.getByLabelText("Caller Verification Required")).toBeInTheDocument();
+    });
+
+    // Confirming submits to /voice-intake (no automatic dispatch before confirmation)
+    expect(onCreated).not.toHaveBeenCalled();
+    await user.click(
+      screen.getByRole("button", { name: /Confirm Extracted Details & Submit to Triage/i })
+    );
+
+    await waitFor(() => {
+      expect(onCreated).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId("call-state-badge")).toHaveTextContent("Call ended");
+    });
+  });
+
+  it("handles empty audio and failed Whisper transcription with clear error and retry controls", async () => {
+    const fakeStream = {
+      getTracks: () => [{ stop: vi.fn() }],
+    } as unknown as MediaStream;
+
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: vi.fn().mockResolvedValue(fakeStream),
+      },
+    });
+
+    const emptyBlob = new Blob([], { type: "audio/webm" });
+    const nonEmptyBlob = new Blob(["WEBM_AUDIO"], { type: "audio/webm" });
+    const stopMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        blob: emptyBlob,
+        mimeType: "audio/webm",
+        filename: "empty.webm",
+        sizeBytes: 0,
+      })
+      .mockResolvedValueOnce({
+        blob: nonEmptyBlob,
+        mimeType: "audio/webm",
+        filename: "retry.webm",
+        sizeBytes: nonEmptyBlob.size,
+      });
+
+    const fakeRecorder: AudioRecorderAdapter = {
+      id: "fake_recorder",
+      displayName: "Fake MediaRecorder",
+      isSupported: () => true,
+      getPreferredMimeType: () => "audio/webm",
+      start: vi.fn(),
+      stop: stopMock,
+      abort: vi.fn(),
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            error: "Whisper unavailable",
+            details: "faster-whisper model weights not found",
+          }),
+          { status: 503 }
+        )
+      )
+    );
+
+    const user = userEvent.setup();
+    render(
+      <CallForHelpPage
+        villages={districtGraph.villages}
+        onVoiceIncidentCreated={vi.fn()}
+        onViewIncidentInControlRoom={vi.fn()}
+        audioRecorderFactory={() => fakeRecorder}
+      />
+    );
+
+    // 1. Empty audio -> immediate clear error & Retry Recording
+    await user.click(screen.getByRole("button", { name: "CALL FOR HELP" }));
+    await user.click(screen.getByRole("button", { name: "End Call" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/empty \(0 bytes\)/i);
+      expect(screen.getByRole("button", { name: "Retry Recording" })).toBeInTheDocument();
+    });
+
+    // 2. Retry Recording -> failed backend Whisper -> shows Retry Transcription control
+    await user.click(screen.getByRole("button", { name: "Retry Recording" }));
+    await user.click(screen.getByRole("button", { name: "End Call" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/faster-whisper model weights not found/i);
+      expect(screen.getByRole("button", { name: "Retry Transcription" })).toBeInTheDocument();
     });
   });
 });

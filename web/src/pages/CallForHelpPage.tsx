@@ -1,6 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fetchLlmStatus, submitVoiceIntake } from "../api/client";
+import {
+  fetchLlmStatus,
+  submitVoiceIntake,
+  transcribeAudio,
+  verifyVoiceIncident,
+} from "../api/client";
 import { WaveformVisualizer } from "../components/WaveformVisualizer";
+import {
+  createBrowserAudioRecorderAdapter,
+  type AudioRecorderAdapter,
+  type RecordedAudioClip,
+} from "../services/audioRecorder";
 import {
   createBrowserSpeechRecognitionAdapter,
   getBrowserSpeechSupport,
@@ -13,12 +23,15 @@ import {
 } from "../services/translationService";
 import type {
   InterpreterProvider,
+  InterpreterSummary,
   LanguageDetectionResult,
   LlmStatusResponse,
   PipelineStage,
   PipelineStageStatus,
+  TranscribeResponse,
   TranslationResult,
   Village,
+  VoiceExtractionResult,
   VoiceIntakeResponse,
   VoiceLanguageOption,
 } from "../types";
@@ -27,25 +40,36 @@ export type CallState =
   | "ready"
   | "requesting_permission"
   | "listening"
+  | "uploading"
+  | "transcribing"
+  | "translating"
+  | "awaiting_verification"
   | "processing"
   | "ended"
   | "error";
 
 export type MicPermissionState = "not_requested" | "granted" | "denied" | "unavailable";
+export type CaptureEngineMode = "whisper" | "web_speech";
 
 interface CallForHelpPageProps {
   villages: Village[];
   onVoiceIncidentCreated: (response: VoiceIntakeResponse) => void;
   onViewIncidentInControlRoom: (incidentId: string) => void;
   speechAdapterFactory?: () => SpeechRecognitionAdapter;
+  audioRecorderFactory?: () => AudioRecorderAdapter;
   translationServiceFactory?: () => TranslationServiceAdapter;
+  transcribeFn?: typeof transcribeAudio;
 }
 
 const CALL_STATE_LABELS: Record<CallState, string> = {
   ready: "Ready to connect",
   requesting_permission: "Requesting microphone permission",
-  listening: "Listening",
-  processing: "Processing speech",
+  listening: "Recording audio",
+  uploading: "Uploading recorded audio",
+  transcribing: "Whisper transcription in progress",
+  translating: "Ollama translation & extraction",
+  awaiting_verification: "Awaiting caller confirmation",
+  processing: "Submitting to Vigilance triage",
   ended: "Call ended",
   error: "Microphone unavailable / error",
 };
@@ -185,12 +209,18 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
   villages,
   onVoiceIncidentCreated,
   onViewIncidentInControlRoom,
-  speechAdapterFactory = createBrowserSpeechRecognitionAdapter,
+  speechAdapterFactory,
+  audioRecorderFactory = createBrowserAudioRecorderAdapter,
   translationServiceFactory = createBackendTranslationService,
+  transcribeFn = transcribeAudio,
 }) => {
   const speechAdapterRef = useRef<SpeechRecognitionAdapter | null>(null);
   if (!speechAdapterRef.current) {
-    speechAdapterRef.current = speechAdapterFactory();
+    speechAdapterRef.current = (speechAdapterFactory ?? createBrowserSpeechRecognitionAdapter)();
+  }
+  const audioRecorderRef = useRef<AudioRecorderAdapter | null>(null);
+  if (!audioRecorderRef.current) {
+    audioRecorderRef.current = audioRecorderFactory();
   }
   const translationServiceRef = useRef<TranslationServiceAdapter | null>(null);
   if (!translationServiceRef.current) {
@@ -198,10 +228,21 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
   }
 
   const supportInfo = useMemo(() => getBrowserSpeechSupport(), []);
+  const recorderSupported = useMemo(
+    () => audioRecorderRef.current?.isSupported() ?? false,
+    []
+  );
   const sortedVillages = useMemo(
     () => [...villages].sort((a, b) => a.name.localeCompare(b.name)),
     [villages]
   );
+
+  // Default to local backend Whisper (MediaRecorder) when supported, unless an explicit
+  // Web Speech test adapter was injected without MediaRecorder.
+  const [captureEngine, setCaptureEngine] = useState<CaptureEngineMode>(() => {
+    if (audioRecorderRef.current?.isSupported()) return "whisper";
+    return "web_speech";
+  });
 
   const [callState, setCallState] = useState<CallState>("ready");
   const [micPermission, setMicPermission] = useState<MicPermissionState>(
@@ -219,19 +260,26 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
   const [sessionId, setSessionId] = useState<string>(() => generateSessionId());
   const [callStartedAt, setCallStartedAt] = useState<string | null>(null);
   const [durationSec, setDurationSec] = useState<number>(0);
-  const [captureMethod, setCaptureMethod] = useState<string>("microphone_web_speech");
+  const [captureMethod, setCaptureMethod] = useState<string>("microphone_whisper");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [finalTranscript, setFinalTranscript] = useState<string>("");
   const [interimTranscript, setInterimTranscript] = useState<string>("");
   const [sttConfidence, setSttConfidence] = useState<number | null>(null);
+  const [whisperMeta, setWhisperMeta] = useState<TranscribeResponse | null>(null);
+  const [lastAudioClip, setLastAudioClip] = useState<RecordedAudioClip | null>(null);
+
   const [languageDetection, setLanguageDetection] = useState<LanguageDetectionResult | null>(null);
   const [translationResult, setTranslationResult] = useState<TranslationResult | null>(null);
+  const [previewExtraction, setPreviewExtraction] = useState<VoiceExtractionResult | null>(null);
+  const [previewInterpreter, setPreviewInterpreter] = useState<InterpreterSummary | null>(null);
   const [isTranslating, setIsTranslating] = useState<boolean>(false);
 
   const [pipelineStages, setPipelineStages] = useState<PipelineStage[]>(makeInitialStages);
   const [intakeResponse, setIntakeResponse] = useState<VoiceIntakeResponse | null>(null);
   const [isSubmittingIntake, setIsSubmittingIntake] = useState<boolean>(false);
+  const [callerVerified, setCallerVerified] = useState<boolean>(false);
+  const [isVerifyingIncident, setIsVerifyingIncident] = useState<boolean>(false);
 
   // Explicit keyboard fallback (never mislabeled as recorded microphone speech)
   const [typedDraft, setTypedDraft] = useState<string>("");
@@ -279,10 +327,11 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
       translateDebounceRef.current = null;
     }
     speechAdapterRef.current?.stop();
+    audioRecorderRef.current?.abort();
     stopMediaTracks();
   }, [stopMediaTracks, stopTimer]);
 
-  // Load safe backend status for Gemini API flag & installed local Ollama models
+  // Load safe backend status for Ollama, Gemini, and Whisper
   useEffect(() => {
     let active = true;
     void fetchLlmStatus()
@@ -307,6 +356,7 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
         window.clearTimeout(translateDebounceRef.current);
       }
       speechAdapterRef.current?.abort();
+      audioRecorderRef.current?.abort();
       if (mediaStreamRef.current) {
         mediaStreamRef.current.getTracks().forEach((t) => {
           try {
@@ -334,9 +384,15 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
       setStageStatus(3, "processing");
       setStageStatus(4, "processing");
 
-      const result = await translationServiceRef.current!.translate(cleaned, lang);
+      const result = await translationServiceRef.current!.translate(cleaned, lang, {
+        villageHint: villageHint || null,
+        provider: interpreterProvider,
+        model: interpreterProvider === "ollama" && interpreterModel ? interpreterModel : null,
+      });
       setLanguageDetection(result.language_detection);
       setTranslationResult(result.translation);
+      if (result.extraction) setPreviewExtraction(result.extraction);
+      if (result.interpreter) setPreviewInterpreter(result.interpreter);
       setIsTranslating(false);
 
       setStageStatus(3, result.language_detection.uncertain ? "escalated" : "completed");
@@ -349,7 +405,7 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
           : "failed"
       );
     },
-    [setStageStatus]
+    [interpreterModel, interpreterProvider, setStageStatus, villageHint]
   );
 
   const scheduleIncrementalTranslation = useCallback(
@@ -372,6 +428,9 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
       startedAtIso: string | null;
       elapsedSec: number;
       englishTranslation?: string | null;
+      verifiedByCaller?: boolean;
+      whisperLang?: string | null;
+      whisperConf?: number | null;
     }) => {
       const cleaned = options.transcript.trim();
       if (!cleaned) {
@@ -384,7 +443,6 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
       setCallState("processing");
       setErrorMessage(null);
 
-      // Mark only stages that actually ran so far
       const isMicrophone = options.method.startsWith("microphone");
       setPipelineStages([
         { step: 1, label: STAGE_LABELS[0], status: isMicrophone ? "completed" : "waiting" },
@@ -407,9 +465,12 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
           original_transcript: cleaned,
           english_translation: options.englishTranslation ?? undefined,
           selected_language: selectedLanguage,
+          whisper_language: options.whisperLang ?? null,
+          whisper_confidence: options.whisperConf ?? null,
           call_duration_sec: options.elapsedSec,
           call_started_at: options.startedAtIso ?? new Date().toISOString(),
           location_consent: locationConsent,
+          caller_verified: Boolean(options.verifiedByCaller),
           village_hint: villageHint || null,
           interpreter_provider: interpreterProvider,
           interpreter_model:
@@ -418,12 +479,18 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
 
         setLanguageDetection(resp.language_detection);
         setTranslationResult(resp.translation);
+        setPreviewExtraction(resp.extraction);
+        setPreviewInterpreter(resp.interpreter ?? null);
         setIntakeResponse(resp);
+        setCallerVerified(Boolean(options.verifiedByCaller));
 
-        // Reflect honest stage status: typed fallback did not capture mic audio
         const honestStages = resp.pipeline_stages.map((st) => {
           if (!isMicrophone && st.step === 1) {
-            return { ...st, label: "Voice captured (skipped — typed fallback)", status: "waiting" as const };
+            return {
+              ...st,
+              label: "Voice captured (skipped — typed fallback)",
+              status: "waiting" as const,
+            };
           }
           return st;
         });
@@ -454,7 +521,7 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
     ]
   );
 
-  const resetSession = useCallback((nextCaptureMethod = "microphone_web_speech") => {
+  const resetSession = useCallback((nextCaptureMethod = "microphone_whisper") => {
     const newSid = generateSessionId();
     setSessionId(newSid);
     setCallStartedAt(null);
@@ -467,33 +534,162 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
     finalTranscriptRef.current = "";
     interimTranscriptRef.current = "";
     setSttConfidence(null);
+    setWhisperMeta(null);
+    setLastAudioClip(null);
     setLanguageDetection(null);
     setTranslationResult(null);
+    setPreviewExtraction(null);
+    setPreviewInterpreter(null);
     setIntakeResponse(null);
+    setCallerVerified(false);
     setPipelineStages(makeInitialStages());
     return newSid;
   }, []);
 
+  const processRecordedClipWithWhisper = useCallback(
+    async (clip: RecordedAudioClip) => {
+      setErrorMessage(null);
+      if (clip.sizeBytes === 0) {
+        setErrorMessage("Recorded audio is empty (0 bytes). Please check your microphone and retry.");
+        setStageStatus(2, "failed");
+        setCallState("error");
+        return;
+      }
+
+      setCallState("uploading");
+      setStageStatus(2, "processing");
+
+      let txResp: TranscribeResponse;
+      try {
+        setCallState("transcribing");
+        txResp = await transcribeFn(clip.blob, {
+          filename: clip.filename,
+          selectedLanguage,
+        });
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : "Whisper transcription failed on the backend.";
+        setErrorMessage(
+          `${msg} You can retry Whisper transcription, switch to Browser Web Speech fallback, or use the Typed Fallback below.`
+        );
+        setStageStatus(2, "failed");
+        setCallState("error");
+        return;
+      }
+
+      setWhisperMeta(txResp);
+
+      if (txResp.status === "no_speech" || !txResp.transcript.trim()) {
+        setErrorMessage(
+          txResp.note ||
+            "No intelligible speech detected (silence or very low audio). Speak clearly and retry."
+        );
+        setStageStatus(2, "failed");
+        setCallState("error");
+        return;
+      }
+
+      // Preserve verbatim Whisper transcript
+      const verbatim = txResp.transcript.trim();
+      setFinalTranscript(verbatim);
+      finalTranscriptRef.current = verbatim;
+      setInterimTranscript("");
+      interimTranscriptRef.current = "";
+      setSttConfidence(txResp.confidence);
+      setStageStatus(2, "completed");
+
+      // Step 3 & 4: Ollama translation + structured field extraction (no dispatch yet!)
+      setCallState("translating");
+      setStageStatus(3, "processing");
+      setStageStatus(4, "processing");
+      setStageStatus(5, "processing");
+
+      try {
+        const translated = await translationServiceRef.current!.translate(
+          verbatim,
+          selectedLanguage,
+          {
+            villageHint: villageHint || null,
+            provider: interpreterProvider,
+            model: interpreterProvider === "ollama" && interpreterModel ? interpreterModel : null,
+          }
+        );
+
+        setLanguageDetection(translated.language_detection);
+        setTranslationResult(translated.translation);
+        setPreviewExtraction(translated.extraction ?? null);
+        setPreviewInterpreter(translated.interpreter ?? null);
+
+        setStageStatus(3, translated.language_detection.uncertain ? "escalated" : "completed");
+        setStageStatus(
+          4,
+          translated.translation.status === "translated" ||
+            translated.translation.status === "not_needed" ||
+            translated.translation.status === "partial"
+            ? "completed"
+            : "failed"
+        );
+        setStageStatus(5, "completed");
+
+        if (translated.extraction?.village && translated.extraction.village !== "Unknown") {
+          setVillageHint((prev) => prev || translated.extraction!.village);
+        }
+
+        // Pause at Human Verification before submitting to triage/dispatch
+        setCallState("awaiting_verification");
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : "Failed to translate transcript via Ollama.";
+        setErrorMessage(`${msg} Original Whisper transcript is preserved above — retry or verify manually.`);
+        setStageStatus(4, "failed");
+        setCallState("error");
+      }
+    },
+    [
+      interpreterModel,
+      interpreterProvider,
+      selectedLanguage,
+      setStageStatus,
+      transcribeFn,
+      villageHint,
+    ]
+  );
+
   const handleStartCall = async () => {
-    if (callState === "requesting_permission" || callState === "listening") return;
-
-    const newSid = resetSession("microphone_web_speech");
-    userEndedRef.current = false;
-    setCallState("requesting_permission");
-
-    // 1. Check browser media/speech support honestly
-    const adapter = speechAdapterRef.current!;
-    if (!adapter.isSupported()) {
-      setMicPermission("unavailable");
-      setErrorMessage(
-        "Web Speech API is unavailable in this browser. Use Chrome/Edge for live microphone speech-to-text, or use the clearly labeled Typed Fallback panel below."
-      );
-      setStageStatus(1, "failed");
-      setCallState("error");
+    if (
+      callState === "requesting_permission" ||
+      callState === "listening" ||
+      callState === "uploading" ||
+      callState === "transcribing" ||
+      callState === "translating"
+    ) {
       return;
     }
 
-    // 2. Request microphone permission ONLY on explicit user click
+    const useWhisper = captureEngine === "whisper" && recorderSupported;
+    const methodLabel = useWhisper ? "microphone_whisper" : "microphone_web_speech";
+    const newSid = resetSession(methodLabel);
+    userEndedRef.current = false;
+    setCallState("requesting_permission");
+
+    if (!useWhisper) {
+      const adapter = speechAdapterRef.current!;
+      if (!adapter.isSupported()) {
+        setMicPermission("unavailable");
+        setErrorMessage(
+          "Neither MediaRecorder nor Web Speech API is available in this browser. Use the clearly labeled Typed Fallback panel below."
+        );
+        setStageStatus(1, "failed");
+        setCallState("error");
+        return;
+      }
+    }
+
+    // Request microphone permission ONLY on explicit user click
     if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -524,6 +720,14 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
         setCallState("error");
         return;
       }
+    } else if (useWhisper) {
+      setMicPermission("unavailable");
+      setErrorMessage(
+        "Microphone capture (navigator.mediaDevices.getUserMedia) is unavailable here. Use the Typed Fallback below."
+      );
+      setStageStatus(1, "failed");
+      setCallState("error");
+      return;
     }
 
     const startedIso = new Date().toISOString();
@@ -539,8 +743,34 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
       }
     }, 500);
 
-    // 3. Start continuous speech recognition
-    adapter.start(
+    if (useWhisper) {
+      try {
+        const stream = mediaStreamRef.current;
+        if (!stream) {
+          throw new Error("Microphone stream unavailable for MediaRecorder.");
+        }
+        audioRecorderRef.current!.start(stream, (recErr) => {
+          setErrorMessage(recErr);
+          setStageStatus(1, "failed");
+          stopTimer();
+          stopMediaTracks();
+          setCallState("error");
+        });
+        setCallState("listening");
+      } catch (err) {
+        stopTimer();
+        stopMediaTracks();
+        setErrorMessage(
+          err instanceof Error ? err.message : "Failed to start MediaRecorder."
+        );
+        setStageStatus(1, "failed");
+        setCallState("error");
+      }
+      return;
+    }
+
+    // Fallback: Browser Web Speech API
+    speechAdapterRef.current!.start(
       {
         language: selectedLanguage,
         continuous: true,
@@ -612,13 +842,36 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
   };
 
   const handleEndCall = async () => {
+    const elapsed = callStartedMsRef.current
+      ? Math.max(1, Math.round((Date.now() - callStartedMsRef.current) / 1000))
+      : durationSec;
+
+    if (captureMethod === "microphone_whisper" && captureEngine === "whisper") {
+      userEndedRef.current = true;
+      stopTimer();
+      setDurationSec(elapsed);
+
+      try {
+        const clip = await audioRecorderRef.current!.stop();
+        stopMediaTracks();
+        setLastAudioClip(clip);
+        await processRecordedClipWithWhisper(clip);
+      } catch (err) {
+        stopMediaTracks();
+        setErrorMessage(
+          err instanceof Error ? err.message : "Could not finalize audio recording."
+        );
+        setStageStatus(2, "failed");
+        setCallState("error");
+      }
+      return;
+    }
+
+    // Web Speech API stop path
     const captured = [finalTranscriptRef.current, interimTranscriptRef.current]
       .filter(Boolean)
       .join(" ")
       .trim();
-    const elapsed = callStartedMsRef.current
-      ? Math.max(0, Math.round((Date.now() - callStartedMsRef.current) / 1000))
-      : durationSec;
 
     cleanupCapture();
     setDurationSec(elapsed);
@@ -647,6 +900,45 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
     });
   };
 
+  const handleConfirmAndSubmitWhisperIntake = async () => {
+    if (!finalTranscript.trim()) return;
+    await runBackendIntake({
+      transcript: finalTranscript.trim(),
+      method: captureMethod,
+      sid: sessionId,
+      startedAtIso: callStartedAt,
+      elapsedSec: durationSec,
+      englishTranslation: translationResult?.english_translation ?? null,
+      verifiedByCaller: true,
+      whisperLang: whisperMeta?.whisper_language ?? null,
+      whisperConf: whisperMeta?.confidence ?? null,
+    });
+  };
+
+  const handleVerifyExistingIncident = async () => {
+    if (!intakeResponse) return;
+    setIsVerifyingIncident(true);
+    try {
+      const res = await verifyVoiceIncident({
+        incident_id: intakeResponse.incident_id,
+        confirmed_village: villageHint || null,
+        location_consent: locationConsent,
+      });
+      setCallerVerified(res.verified);
+      setIntakeResponse((prev) => (prev ? { ...prev, incident: res.incident } : prev));
+      onVoiceIncidentCreated({
+        ...intakeResponse,
+        incident: res.incident,
+      });
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Failed to verify extracted incident details."
+      );
+    } finally {
+      setIsVerifyingIncident(false);
+    }
+  };
+
   const handleProcessTypedFallback = async () => {
     const cleaned = typedDraft.trim();
     if (!cleaned) return;
@@ -673,17 +965,77 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
     .trim();
 
   const isCallActive = callState === "requesting_permission" || callState === "listening";
-  const extraction = intakeResponse?.extraction ?? null;
+  const isBusyStage =
+    callState === "uploading" ||
+    callState === "transcribing" ||
+    callState === "translating" ||
+    isSubmittingIntake;
+
+  const activeExtraction = intakeResponse?.extraction ?? previewExtraction;
+  const activeInterpreter = intakeResponse?.interpreter ?? previewInterpreter;
   const cedarDecision = intakeResponse?.cedar_decision ?? null;
   const recommendedResource = intakeResponse?.recommended_resource ?? null;
+
+  // 5-Stage High-Level Whisper Pipeline Summary
+  const stageRecordingStatus: PipelineStageStatus =
+    callState === "listening" || callState === "requesting_permission"
+      ? "processing"
+      : pipelineStages[0].status;
+  const stageWhisperStatus: PipelineStageStatus =
+    callState === "uploading" || callState === "transcribing"
+      ? "processing"
+      : pipelineStages[1].status;
+  const stageTranslationStatus: PipelineStageStatus =
+    callState === "translating" || isTranslating
+      ? "processing"
+      : pipelineStages[3].status;
+  const stageExtractionStatus: PipelineStageStatus =
+    activeExtraction !== null
+      ? "completed"
+      : callState === "translating"
+        ? "processing"
+        : pipelineStages[4].status;
+  const stageVerificationStatus: PipelineStageStatus = callerVerified
+    ? "completed"
+    : callState === "awaiting_verification" || (intakeResponse !== null && !callerVerified)
+      ? "escalated"
+      : "waiting";
+
+  const highLevelStages: Array<{ label: string; status: PipelineStageStatus }> = [
+    { label: "1. Recording", status: stageRecordingStatus },
+    { label: "2. Whisper transcription", status: stageWhisperStatus },
+    { label: "3. Translation", status: stageTranslationStatus },
+    { label: "4. Incident extraction", status: stageExtractionStatus },
+    { label: "5. Human verification", status: stageVerificationStatus },
+  ];
+
+  const stateDisplayLabel =
+    callState === "listening" && captureEngine === "web_speech"
+      ? "Listening"
+      : CALL_STATE_LABELS[callState];
 
   return (
     <div className="page-stack voice-page" aria-label="Call for Help Page">
       <div className="voice-proto-notice" role="note">
         <strong>LOCAL BROWSER VOICE PROTOTYPE:</strong> This page captures audio locally in your
-        browser for simulation. It is <strong>not</strong> connected to a real telephone number,
-        telecom network, or emergency dispatch service.
+        browser and transcribes it using local <code>faster-whisper</code> + Ollama on the backend.
+        It is <strong>not</strong> connected to a real telephone number or emergency dispatch
+        service.
       </div>
+
+      {/* Clear 5-stage progress tracker */}
+      <section className="panel whisper-stepper-panel" aria-label="Voice Processing Progress">
+        <div className="whisper-stepper">
+          {highLevelStages.map((st) => (
+            <div key={st.label} className={`whisper-step status-${st.status}`}>
+              <span className="whisper-step-label">{st.label}</span>
+              <span className={`pipeline-badge badge-stage-${st.status}`}>
+                {formatStageStatus(st.status)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <div className="voice-layout">
         {/* LEFT COLUMN — CALLER INTERFACE */}
@@ -697,11 +1049,32 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
           <div className="voice-hero-copy">
             <h2>NEED EMERGENCY ASSISTANCE?</h2>
             <p className="muted">
-              Speak in your preferred language. Vigilance will process your distress message.
+              Speak in Hindi, English, or Hinglish. Vigilance transcribes locally with Whisper and
+              translates via Ollama before human verification.
             </p>
           </div>
 
           <div className="voice-controls-grid">
+            <label className="voice-field">
+              <span>Speech Recognition Engine</span>
+              <select
+                aria-label="Speech Recognition Engine"
+                className="select-sm"
+                value={captureEngine}
+                onChange={(e) => setCaptureEngine(e.target.value as CaptureEngineMode)}
+                disabled={isCallActive || isBusyStage}
+              >
+                <option value="whisper" disabled={!recorderSupported}>
+                  Local Whisper (MediaRecorder → faster-whisper)
+                  {!recorderSupported ? " — MediaRecorder unavailable" : ""}
+                </option>
+                <option value="web_speech" disabled={!supportInfo.supported}>
+                  Browser Web Speech API (Fallback)
+                  {!supportInfo.supported ? " — unavailable" : ""}
+                </option>
+              </select>
+            </label>
+
             <label className="voice-field">
               <span>Selected Language</span>
               <select
@@ -709,23 +1082,23 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                 className="select-sm"
                 value={selectedLanguage}
                 onChange={(e) => setSelectedLanguage(e.target.value as VoiceLanguageOption)}
-                disabled={isCallActive || isSubmittingIntake}
+                disabled={isCallActive || isBusyStage}
               >
                 <option value="auto">Auto-detect (Hindi / English / Hinglish)</option>
-                <option value="hi">Hindi (हिन्दी / hi-IN)</option>
-                <option value="en">English (en-IN)</option>
+                <option value="hi">Hindi (हिन्दी)</option>
+                <option value="en">English</option>
                 <option value="hinglish">Hinglish (Mixed Hindi-English)</option>
               </select>
             </label>
 
             <label className="voice-field">
-              <span>District Village (Optional Hint)</span>
+              <span>District Village (Optional Hint / Confirmation)</span>
               <select
                 aria-label="District Village Hint"
                 className="select-sm"
                 value={villageHint}
                 onChange={(e) => setVillageHint(e.target.value)}
-                disabled={isCallActive || isSubmittingIntake}
+                disabled={isCallActive || isBusyStage}
               >
                 <option value="">Unknown / Extract from speech</option>
                 {sortedVillages.map((v) => (
@@ -737,16 +1110,16 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
             </label>
 
             <label className="voice-field">
-              <span>AI Transcript Interpreter (Backend Only)</span>
+              <span>Translation & Extraction Model (Backend Only)</span>
               <select
                 aria-label="AI Interpreter Provider"
                 className="select-sm"
                 value={interpreterProvider}
                 onChange={(e) => setInterpreterProvider(e.target.value as InterpreterProvider)}
-                disabled={isCallActive || isSubmittingIntake}
+                disabled={isCallActive || isBusyStage}
               >
                 <option value="auto">
-                  Auto (Gemini → Ollama → Local Lexicon)
+                  Auto (Ollama Primary → Gemini → Local Lexicon Fallback)
                 </option>
                 <option value="ollama">
                   Ollama (Local)
@@ -764,7 +1137,7 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                       : " — GEMINI_API_KEY not set"
                     : ""}
                 </option>
-                <option value="local">Local Deterministic Lexicon (Instant)</option>
+                <option value="local">Local Deterministic Lexicon (Fallback Only)</option>
               </select>
             </label>
 
@@ -776,7 +1149,7 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                   className="select-sm"
                   value={interpreterModel}
                   onChange={(e) => setInterpreterModel(e.target.value)}
-                  disabled={isCallActive || isSubmittingIntake}
+                  disabled={isCallActive || isBusyStage}
                 >
                   {llmStatus.ollama.models.map((m) => (
                     <option key={m} value={m}>
@@ -791,7 +1164,6 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
               <p className="voice-caveat" role="note">
                 <strong>Gemini API key missing:</strong> Set <code>GEMINI_API_KEY</code> on the
                 backend server environment and restart it (never put API keys in frontend code).
-                Otherwise Vigilance will fall back transparently to the local lexicon.
               </p>
             )}
           </div>
@@ -801,7 +1173,7 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
               type="checkbox"
               checked={locationConsent}
               onChange={(e) => setLocationConsent(e.target.checked)}
-              disabled={isCallActive || isSubmittingIntake}
+              disabled={isCallActive || isBusyStage}
             />
             <span>
               Caller consents to sharing location with Vigilance (required by Cedar policy for
@@ -809,19 +1181,19 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
             </span>
           </label>
 
-          {languageHintInfo.caveat && (
+          {captureEngine === "web_speech" && languageHintInfo.caveat && (
             <p className="voice-caveat" role="note">
-              <strong>Language note:</strong> {languageHintInfo.caveat}
+              <strong>Web Speech Fallback note:</strong> {languageHintInfo.caveat}
             </p>
           )}
 
-          {/* Central Call Action */}
+          {/* Central Call / Record Action */}
           <div className="voice-cta-wrap">
             <button
               type="button"
               className={`voice-call-btn state-${callState}`}
               onClick={() => void handleStartCall()}
-              disabled={isCallActive || isSubmittingIntake}
+              disabled={isCallActive || isBusyStage}
               aria-label="CALL FOR HELP"
             >
               <PhoneIcon />
@@ -829,10 +1201,16 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                 {callState === "requesting_permission"
                   ? "CONNECTING..."
                   : callState === "listening"
-                    ? "LISTENING"
-                    : callState === "processing"
-                      ? "PROCESSING..."
-                      : "CALL FOR HELP"}
+                    ? "RECORDING..."
+                    : callState === "uploading"
+                      ? "UPLOADING..."
+                      : callState === "transcribing"
+                        ? "TRANSCRIBING..."
+                        : callState === "translating"
+                          ? "TRANSLATING..."
+                          : callState === "processing"
+                            ? "SUBMITTING..."
+                            : "CALL FOR HELP"}
               </span>
             </button>
 
@@ -841,7 +1219,7 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
             <div className="voice-status-row" aria-live="polite">
               <span className={`voice-state-pill state-${callState}`} data-testid="call-state-badge">
                 <span className="voice-state-dot" aria-hidden="true" />
-                {CALL_STATE_LABELS[callState]}
+                {stateDisplayLabel}
               </span>
               <span className="mono-sm voice-timer" aria-label="Call duration">
                 {formatDuration(durationSec)}
@@ -851,7 +1229,21 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
             {isCallActive && (
               <div className="voice-rec-indicator" role="status">
                 <span className="rec-dot" aria-hidden="true" />
-                Recording / Listening active — microphone is ON
+                {captureEngine === "whisper"
+                  ? "Recording audio (WebM/Opus) — microphone is ON"
+                  : "Listening via Web Speech API — microphone is ON"}
+              </div>
+            )}
+
+            {(callState === "uploading" ||
+              callState === "transcribing" ||
+              callState === "translating") && (
+              <div className="voice-progress-note" role="status">
+                {callState === "uploading" && "Uploading recorded audio to POST /transcribe..."}
+                {callState === "transcribing" &&
+                  "Running local faster-whisper speech recognition..."}
+                {callState === "translating" &&
+                  "Translating to English and extracting fields via Ollama..."}
               </div>
             )}
 
@@ -880,13 +1272,15 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                   ? "Active (Local Browser Mic)"
                   : callState === "requesting_permission"
                     ? "Awaiting browser permission"
-                    : callState === "processing"
-                      ? "Submitting to Vigilance API"
-                      : callState === "error"
-                        ? "Error / Offline"
-                        : callState === "ended"
-                          ? "Disconnected"
-                          : "Standby (Local Browser)"}
+                    : isBusyStage
+                      ? "Processing on local backend"
+                      : callState === "awaiting_verification"
+                        ? "Awaiting caller confirmation"
+                        : callState === "error"
+                          ? "Error / Retry available"
+                          : callState === "ended"
+                            ? "Disconnected"
+                            : "Standby (Local Browser)"}
               </dd>
             </div>
             <div>
@@ -896,16 +1290,53 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
             <div>
               <dt>Speech Engine</dt>
               <dd>
-                {supportInfo.supported
-                  ? `Web Speech API (${supportInfo.apiName})`
-                  : "Unavailable in browser"}
+                {captureEngine === "whisper" && recorderSupported
+                  ? `Local faster-whisper (${llmStatus?.whisper?.model_size ?? "small"})`
+                  : supportInfo.supported
+                    ? `Web Speech API (${supportInfo.apiName})`
+                    : "Unavailable in browser"}
               </dd>
             </div>
           </dl>
 
           {errorMessage && (
             <div className="voice-error-box" role="alert">
-              <strong>Voice Intake Notice:</strong> {errorMessage}
+              <div>
+                <strong>Voice Intake Notice:</strong> {errorMessage}
+              </div>
+              <div className="voice-retry-row">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-xs"
+                  onClick={() => void handleStartCall()}
+                  disabled={isCallActive || isBusyStage}
+                >
+                  Retry Recording
+                </button>
+                {lastAudioClip && lastAudioClip.sizeBytes > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-xs"
+                    onClick={() => void processRecordedClipWithWhisper(lastAudioClip)}
+                    disabled={isCallActive || isBusyStage}
+                  >
+                    Retry Transcription
+                  </button>
+                )}
+                {captureEngine === "whisper" && supportInfo.supported && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-xs"
+                    onClick={() => {
+                      setCaptureEngine("web_speech");
+                      setErrorMessage(null);
+                      setCallState("ready");
+                    }}
+                  >
+                    Switch to Web Speech Fallback
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -913,17 +1344,18 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
             <MicPrivacyIcon />
             <span>
               <strong>Microphone Privacy:</strong> Permission is requested only when you press CALL
-              FOR HELP. Raw audio is not stored or sent to third-party servers by default. Capture
-              stops immediately when you press End Call.
+              FOR HELP. Audio is sent only to your local backend <code>POST /transcribe</code>{" "}
+              endpoint when you end the call. Capture stops immediately when you press End Call.
             </span>
           </div>
 
           <details className="voice-compat-details">
-            <summary>Browser Compatibility & Future Telephony Integration</summary>
-            <p className="muted-sm">{supportInfo.limitationNote}</p>
+            <summary>Local Whisper & Browser Compatibility Notes</summary>
             <p className="muted-sm">
-              <strong>Provider-backed path:</strong> {supportInfo.futureProviderPath}
+              Primary capture uses <code>MediaRecorder</code> (WebM/Opus / OGG / MP4) uploaded to
+              local <code>faster-whisper</code> on the backend.
             </p>
+            <p className="muted-sm">{supportInfo.limitationNote}</p>
           </details>
 
           {/* Clearly labeled typed fallback (never claims text was spoken) */}
@@ -933,8 +1365,8 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
               <span className="pill">NOT recorded from microphone</span>
             </div>
             <p className="muted-sm">
-              Use this only when a microphone or Web Speech API is unavailable to test the live
-              backend translation, extraction, triage, and Cedar pipeline.
+              Use this only when a microphone is unavailable to test Ollama translation, extraction,
+              triage, and Cedar policies.
             </p>
             <div className="voice-sample-row">
               {TYPED_FALLBACK_SAMPLES.map((sample) => (
@@ -963,14 +1395,14 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
               type="button"
               className="btn btn-primary"
               onClick={() => void handleProcessTypedFallback()}
-              disabled={!typedDraft.trim() || isSubmittingIntake || isCallActive}
+              disabled={!typedDraft.trim() || isBusyStage || isCallActive}
             >
               {isSubmittingIntake ? "Processing via Backend..." : "Process Typed Message"}
             </button>
           </section>
         </section>
 
-        {/* RIGHT COLUMN — TRANSCRIPTION, UNDERSTANDING, PIPELINE & RESPONSE */}
+        {/* RIGHT COLUMN — TRANSCRIPTION, TRANSLATION, EXTRACTION, VERIFICATION & RESPONSE */}
         <div className="voice-right-col">
           {/* LIVE CALL TRANSCRIPTION */}
           <section className="panel" aria-label="LIVE CALL TRANSCRIPTION">
@@ -978,22 +1410,27 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
               <div>
                 <h2>LIVE CALL TRANSCRIPTION</h2>
                 <p className="panel-subtitle">
-                  Original transcript and English translation are preserved separately.
+                  Original Whisper/STT transcript and Ollama English translation are preserved
+                  separately.
                 </p>
               </div>
               {captureMethod === "typed_fallback_not_microphone" && combinedOriginalTranscript && (
                 <span className="badge sev-medium">Typed fallback (not spoken)</span>
               )}
-              {isTranslating && <span className="badge sev-high">Translating...</span>}
+              {(callState === "transcribing" || isTranslating || callState === "translating") && (
+                <span className="badge sev-high">
+                  {callState === "transcribing" ? "Whisper Transcribing..." : "Translating..."}
+                </span>
+              )}
             </div>
 
             <div className="voice-transcript-grid">
               <div className="voice-transcript-box" aria-label="Original Speech">
                 <div className="voice-box-header">
-                  <span className="section-eyebrow">Original Speech</span>
+                  <span className="section-eyebrow">Original Speech Transcript</span>
                   {sttConfidence !== null && (
                     <span className="mono-sm muted">
-                      STT confidence: {Math.round(sttConfidence * 100)}%
+                      Confidence: {Math.round(sttConfidence * 100)}%
                     </span>
                   )}
                 </div>
@@ -1010,9 +1447,16 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                 ) : (
                   <p className="muted">
                     {callState === "listening"
-                      ? "Listening for speech... words will appear here verbatim."
-                      : "Waiting for caller speech. No fake transcription is generated."}
+                      ? captureEngine === "whisper"
+                        ? "Recording audio... Whisper transcript will appear here when you press End Call."
+                        : "Listening for speech... words will appear here verbatim."
+                      : callState === "transcribing"
+                        ? "Running faster-whisper on recorded audio..."
+                        : "Waiting for caller speech. No fake transcription is generated."}
                   </p>
+                )}
+                {whisperMeta?.note && (
+                  <small className="muted-sm">{whisperMeta.note}</small>
                 )}
               </div>
 
@@ -1039,7 +1483,7 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                 ) : (
                   <p className="muted">
                     {translationResult?.note ??
-                      "Translation appears here once speech is recognized."}
+                      "Ollama English translation appears here once speech is transcribed."}
                   </p>
                 )}
                 {translationResult?.note && translationResult.english_translation && (
@@ -1050,7 +1494,7 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
 
             <dl className="voice-info-strip">
               <div>
-                <dt>Language Detection</dt>
+                <dt>Detected Language</dt>
                 <dd>
                   {languageDetection ? (
                     <>
@@ -1062,6 +1506,11 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                         <span className="voice-uncertain-badge">Uncertain — verify</span>
                       )}
                     </>
+                  ) : whisperMeta ? (
+                    <span>
+                      {formatLanguageLabel(whisperMeta.whisper_language)} (
+                      {Math.round(whisperMeta.language_probability * 100)}%)
+                    </span>
                   ) : (
                     <span className="muted">Pending speech</span>
                   )}
@@ -1083,94 +1532,93 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
               </div>
               <div>
                 <dt>Processing State</dt>
-                <dd>{CALL_STATE_LABELS[callState]}</dd>
+                <dd>{stateDisplayLabel}</dd>
               </div>
             </dl>
           </section>
 
-          {/* AI INCIDENT UNDERSTANDING */}
+          {/* AI INCIDENT UNDERSTANDING & HUMAN VERIFICATION */}
           <section className="panel" aria-label="AI Incident Understanding">
             <div className="panel-header">
               <div>
-                <h2>AI Incident Understanding</h2>
+                <h2>Extracted Emergency Details</h2>
                 <p className="panel-subtitle">
-                  Structured details extracted conservatively — missing fields remain Unknown.
+                  Conservative extraction — uncertain or omitted details remain Unknown until
+                  confirmed.
                 </p>
               </div>
-              {intakeResponse && (
+              {activeInterpreter && (
                 <span className="pill pill-mode" data-testid="interpreter-badge">
-                  {intakeResponse.interpreter
-                    ? `Interpreter: ${intakeResponse.interpreter.provider_used.toUpperCase()}${
-                        intakeResponse.interpreter.model_used
-                          ? ` (${intakeResponse.interpreter.model_used})`
-                          : ""
-                      }${intakeResponse.interpreter.fallback_used ? " • fallback" : ""}`
-                    : `Model: ${intakeResponse.model_mode.toUpperCase()} (Simulated / No Live Bedrock)`}
+                  Interpreter: {activeInterpreter.provider_used.toUpperCase()}
+                  {activeInterpreter.model_used ? ` (${activeInterpreter.model_used})` : ""}
+                  {activeInterpreter.fallback_used ? " • fallback" : ""}
                 </span>
               )}
             </div>
 
-            {intakeResponse?.interpreter?.summary && (
+            {activeInterpreter?.summary && (
               <p className="voice-llm-summary">
-                <strong>Incident Note:</strong> {intakeResponse.interpreter.summary}
+                <strong>Incident Note:</strong> {activeInterpreter.summary}
               </p>
             )}
 
-            {intakeResponse?.interpreter?.note && (
+            {activeInterpreter?.note && (
               <p className="muted-sm voice-llm-note">
-                <strong>Interpreter Note:</strong> {intakeResponse.interpreter.note}
+                <strong>Interpreter Note:</strong> {activeInterpreter.note}
               </p>
             )}
 
-            {extraction ? (
+            {activeExtraction ? (
               <div className="voice-extraction-body">
                 <dl className="compact-facts">
                   <div>
                     <dt>Village / Location</dt>
                     <dd>
-                      {extraction.village} ({extraction.village_id})
+                      {activeExtraction.village} ({activeExtraction.village_id})
                     </dd>
                   </div>
                   <div>
                     <dt>Emergency Category</dt>
-                    <dd>{formatCondition(extraction.emergency_type)}</dd>
+                    <dd>{formatCondition(activeExtraction.emergency_type)}</dd>
                   </div>
                   <div>
                     <dt>Severity</dt>
                     <dd>
-                      <span className={`badge sev-${extraction.severity.toLowerCase()}`}>
-                        {extraction.severity}
+                      <span className={`badge sev-${activeExtraction.severity.toLowerCase()}`}>
+                        {activeExtraction.severity}
                       </span>
                     </dd>
                   </div>
                   <div>
-                    <dt>People Affected</dt>
+                    <dt>Number of People Affected</dt>
                     <dd>
-                      {extraction.people_affected !== null ? extraction.people_affected : "Unknown"}
+                      {activeExtraction.people_affected !== null
+                        ? activeExtraction.people_affected
+                        : "Unknown"}
                     </dd>
                   </div>
                   <div>
-                    <dt>Medical / Environmental Risks</dt>
+                    <dt>Injuries or Immediate Risks</dt>
                     <dd>
-                      {extraction.medical_or_environmental_risks.length > 0
-                        ? extraction.medical_or_environmental_risks.join("; ")
-                        : "None explicitly mentioned"}
+                      {(activeExtraction.injuries_or_immediate_risks ??
+                        activeExtraction.medical_or_environmental_risks).length > 0
+                        ? (
+                            activeExtraction.injuries_or_immediate_risks ??
+                            activeExtraction.medical_or_environmental_risks
+                          ).join("; ")
+                        : "Unknown"}
                     </dd>
                   </div>
                   <div>
-                    <dt>Road / Weather Concerns</dt>
-                    <dd>
-                      {extraction.road_or_weather_concerns.length > 0
-                        ? extraction.road_or_weather_concerns.join("; ")
-                        : "None explicitly mentioned"}
-                    </dd>
+                    <dt>Requested Assistance</dt>
+                    <dd>{activeExtraction.requested_assistance || "Unknown"}</dd>
                   </div>
                 </dl>
 
                 <div className="voice-missing-row">
                   <strong>Missing Information:</strong>{" "}
-                  {extraction.missing_info.length > 0 ? (
-                    extraction.missing_info.map((item) => (
+                  {activeExtraction.missing_info.length > 0 ? (
+                    activeExtraction.missing_info.map((item) => (
                       <span key={item} className="badge sev-medium">
                         {item}
                       </span>
@@ -1179,11 +1627,48 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                     <span className="text-ok">None flagged</span>
                   )}
                 </div>
+
+                {/* Caller Confirmation / Human Verification Prompt */}
+                {callState === "awaiting_verification" && !intakeResponse && (
+                  <div
+                    className="voice-verify-card"
+                    role="region"
+                    aria-label="Caller Verification Required"
+                  >
+                    <strong>Human Verification Required Before Triage:</strong>
+                    <p className="muted-sm">
+                      Transcription and translation never directly dispatch resources. Confirm the
+                      extracted village/location ({villageHint || activeExtraction.village}) and
+                      critical details before submitting to Vigilance triage and Cedar guardrails.
+                    </p>
+                    <div className="voice-verify-actions">
+                      <button
+                        type="button"
+                        className="btn btn-approve"
+                        onClick={() => void handleConfirmAndSubmitWhisperIntake()}
+                        disabled={isSubmittingIntake}
+                      >
+                        {isSubmittingIntake
+                          ? "Submitting..."
+                          : "Confirm Extracted Details & Submit to Triage"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => void handleStartCall()}
+                        disabled={isSubmittingIntake}
+                      >
+                        Retry Recording
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <p className="muted">
-                Extracted village, category, severity, people affected, risks, and missing fields
-                will appear here after the call is processed.
+                Extracted village, emergency category, severity, people affected, injuries/risks,
+                requested assistance, and missing fields will appear here after transcription and
+                translation.
               </p>
             )}
           </section>
@@ -1194,7 +1679,8 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
               <div>
                 <h2>Live Triage Pipeline</h2>
                 <p className="panel-subtitle">
-                  Each stage updates strictly from actual capture, translation, and backend results.
+                  Each stage updates strictly from actual capture, Whisper STT, Ollama translation,
+                  and Cedar backend results.
                 </p>
               </div>
             </div>
@@ -1222,9 +1708,14 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                   require human supervisor approval.
                 </p>
               </div>
+              {intakeResponse && (
+                <span className={`badge ${callerVerified ? "sev-low" : "sev-high"}`}>
+                  {callerVerified ? "Caller Verified" : "Awaiting Caller Verification"}
+                </span>
+              )}
             </div>
 
-            {intakeResponse && extraction && recommendedResource && cedarDecision ? (
+            {intakeResponse && activeExtraction && recommendedResource && cedarDecision ? (
               <div className="voice-response-body">
                 <dl className="compact-facts">
                   <div>
@@ -1233,24 +1724,26 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                   </div>
                   <div>
                     <dt>Village</dt>
-                    <dd>{extraction.village}</dd>
+                    <dd>{intakeResponse.incident.village || activeExtraction.village}</dd>
                   </div>
                   <div>
                     <dt>Emergency Type</dt>
-                    <dd>{formatCondition(extraction.emergency_type)}</dd>
+                    <dd>{formatCondition(activeExtraction.emergency_type)}</dd>
                   </div>
                   <div>
                     <dt>Severity</dt>
                     <dd>
-                      <span className={`badge sev-${extraction.severity.toLowerCase()}`}>
-                        {extraction.severity}
+                      <span className={`badge sev-${activeExtraction.severity.toLowerCase()}`}>
+                        {activeExtraction.severity}
                       </span>
                     </dd>
                   </div>
                   <div>
                     <dt>People Affected</dt>
                     <dd>
-                      {extraction.people_affected !== null ? extraction.people_affected : "Unknown"}
+                      {activeExtraction.people_affected !== null
+                        ? activeExtraction.people_affected
+                        : "Unknown"}
                     </dd>
                   </div>
                   <div>
@@ -1296,6 +1789,26 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                   </div>
                 </dl>
 
+                {!callerVerified && (
+                  <div className="voice-verify-card" role="note">
+                    <strong>Confirm Extracted Location & Critical Details:</strong> Please confirm
+                    the village ({villageHint || intakeResponse.incident.village}) and critical
+                    details before treating this voice report as verified.
+                    <div className="voice-verify-actions">
+                      <button
+                        type="button"
+                        className="btn btn-approve btn-xs"
+                        onClick={() => void handleVerifyExistingIncident()}
+                        disabled={isVerifyingIncident}
+                      >
+                        {isVerifyingIncident
+                          ? "Verifying..."
+                          : "Confirm Location & Critical Details"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {intakeResponse.route_constraints.length > 0 && (
                   <div className="voice-constraints-box">
                     <strong>Route Constraints:</strong>
@@ -1325,9 +1838,9 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
               </div>
             ) : (
               <p className="muted">
-                After processing a distress call or typed fallback message, the created incident ID,
-                priority rank, recommended resource, route constraints, Cedar authorization result,
-                and supervisor approval status will appear here.
+                After processing and verifying a distress call or typed fallback message, the
+                created incident ID, priority rank, recommended resource, route constraints, Cedar
+                authorization result, and supervisor approval status will appear here.
               </p>
             )}
           </section>

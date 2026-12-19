@@ -62,11 +62,37 @@ Defined in [`infra/template.yaml`](infra/template.yaml) with `PAY_PER_REQUEST` (
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-pip install fastapi uvicorn  # needed only for local HTTP server
+pip install fastapi uvicorn python-multipart faster-whisper  # needed for local HTTP server & Whisper STT
 
 python -m backend.generate_data
 python -m backend.seed
 ```
+
+### 1b. Local Whisper (`faster-whisper`) & Ollama Setup (Voice Intake)
+
+The **CALL FOR HELP** page records browser audio via `MediaRecorder` (`WebM/Opus`), transcribes locally with `faster-whisper` via `POST /transcribe`, and translates + extracts structured fields via local **Ollama** (`POST /translate`), followed by caller verification before triage (`POST /voice-intake`). Browser Web Speech API remains available as a fallback.
+
+1. **Whisper (`faster-whisper`) model download:**
+   - Default model: `WHISPER_MODEL_SIZE=small` (`int8` on CPU; bundled `PyAV` decodes WebM/Opus without requiring an external `ffmpeg` binary).
+   - On first `/transcribe` call, `faster-whisper` downloads the CTranslate2 model from Hugging Face (`Systran/faster-whisper-small`, ~460–500 MB) into `~/.cache/huggingface/hub/`.
+   - To pre-download or use a smaller/larger model:
+     ```bash
+     export WHISPER_MODEL_SIZE=small   # options: tiny (~75 MB), base (~145 MB), small (~485 MB), medium (~1.5 GB)
+     export WHISPER_DEVICE=cpu         # or cuda
+     export WHISPER_COMPUTE_TYPE=int8  # int8 recommended for CPU
+     ```
+2. **Ollama installation & model download (for English translation & incident extraction):**
+   ```bash
+   # Install Ollama (macOS/Linux): https://ollama.com/download
+   ollama serve
+   # Pull a multilingual instruction model (recommended: gemma2:2b, qwen2.5:3b, or llama3.2:1b)
+   ollama pull qwen2.5:3b
+   ```
+   - Optional environment variables: `OLLAMA_BASE_URL=http://127.0.0.1:11434`, `OLLAMA_MODEL=qwen2.5:3b`, `OLLAMA_TIMEOUT_SEC=45`.
+   - If Ollama is offline, Vigilance transparently reports fallback to the deterministic local lexicon instead of failing silently.
+3. **Hardware requirements (approximate):**
+   - **Minimum (CPU-only laptop):** 8 GB RAM, ~2 GB free disk (`faster-whisper` `tiny`/`base` + `llama3.2:1b`), 4 CPU cores.
+   - **Recommended (smooth Hindi/English/Hinglish accuracy):** 16 GB RAM, ~5 GB free disk (`faster-whisper` `small` int8 ~1–1.5 GB RAM + `qwen2.5:3b` ~2.5–3.5 GB RAM), Apple Silicon or modern 6+ core CPU (or NVIDIA GPU with `WHISPER_DEVICE=cuda` / `float16`).
 
 ### 2. Start Local API & Control-Room Dashboard
 ```bash

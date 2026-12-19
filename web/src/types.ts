@@ -49,11 +49,17 @@ export interface Incident {
   call_started_at?: string | null;
   call_duration_sec?: number | null;
   medical_or_environmental_risks?: string[];
+  injuries_or_immediate_risks?: string[];
   road_or_weather_concerns?: string[];
+  requested_assistance?: string | null;
   missing_info?: string[];
   people_affected_unknown?: boolean;
   priority_rank?: number | null;
   caller_ref_masked?: string | null;
+  whisper_language?: string | null;
+  whisper_confidence?: number | null;
+  caller_verified?: boolean;
+  verification_status?: string | null;
   llm_provider?: string | null;
   llm_model?: string | null;
   llm_fallback_used?: boolean;
@@ -238,6 +244,24 @@ export interface TranslateResponse {
   is_simulation: boolean;
   language_detection: LanguageDetectionResult;
   translation: TranslationResult;
+  extraction?: VoiceExtractionResult;
+  interpreter?: InterpreterSummary;
+}
+
+export interface TranscribeResponse {
+  is_simulation: boolean;
+  status: "transcribed" | "no_speech" | string;
+  transcript: string;
+  whisper_language: string;
+  detected_language: string;
+  language_probability: number;
+  confidence: number;
+  duration_sec: number;
+  model_size: string;
+  provider: string;
+  no_speech_probability?: number;
+  note?: string | null;
+  language_detection?: LanguageDetectionResult | null;
 }
 
 export interface VoiceExtractionResult {
@@ -247,7 +271,9 @@ export interface VoiceExtractionResult {
   severity: string;
   people_affected: number | null;
   medical_or_environmental_risks: string[];
+  injuries_or_immediate_risks?: string[];
   road_or_weather_concerns: string[];
+  requested_assistance?: string;
   missing_info: string[];
   recommended_resource_kind: string;
   protocol_topic: string;
@@ -301,6 +327,15 @@ export interface LlmStatusResponse {
     available: boolean;
     description: string;
   };
+  whisper?: {
+    installed: boolean;
+    provider: string;
+    model_size: string;
+    device: string;
+    compute_type: string;
+    loaded_models: string[];
+    supported_languages: string[];
+  };
 }
 
 export interface InterpreterSummary {
@@ -319,9 +354,12 @@ export interface VoiceIntakePayload {
   original_transcript: string;
   english_translation?: string | null;
   selected_language?: VoiceLanguageOption;
+  whisper_language?: string | null;
+  whisper_confidence?: number | null;
   call_duration_sec?: number;
   call_started_at?: string;
   location_consent?: boolean;
+  caller_verified?: boolean;
   village_hint?: string | null;
   caller_ref_masked?: string | null;
   interpreter_provider?: InterpreterProvider;
@@ -345,4 +383,11 @@ export interface VoiceIntakeResponse {
   protocol: ProtocolNote;
   pipeline_stages: PipelineStage[];
   dispatch_outcome?: Record<string, unknown> | null;
+}
+
+export interface VoiceVerifyResponse {
+  is_simulation: boolean;
+  verified: boolean;
+  audit_id: string;
+  incident: Incident;
 }

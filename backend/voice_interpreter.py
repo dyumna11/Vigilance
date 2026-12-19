@@ -27,6 +27,12 @@ import httpx
 from pydantic import BaseModel, Field
 
 from backend.generate_data import build_villages
+from backend.location_resolver import (
+    LocationMatchResult,
+    enforce_protected_locations_in_translation,
+    load_canonical_locations,
+    resolve_canonical_location,
+)
 from backend.model_provider import _infer_protocol_topic, _infer_resource_kind
 from backend.models import EmergencyType, ResourceKind, Severity
 
@@ -65,7 +71,9 @@ class LLMInterpretation(BaseModel):
     severity: str = Severity.HIGH.value
     people_affected: Optional[int] = Field(default=None, ge=0)
     medical_or_environmental_risks: List[str] = Field(default_factory=list)
+    injuries_or_immediate_risks: List[str] = Field(default_factory=list)
     road_or_weather_concerns: List[str] = Field(default_factory=list)
+    requested_assistance: str = "Unknown"
     missing_info: List[str] = Field(default_factory=list)
     recommended_resource_kind: str = ResourceKind.RESCUE_VEHICLE.value
     protocol_topic: str = "stranded_travellers_evac"
@@ -134,10 +142,10 @@ def get_llm_status() -> Dict[str, Any]:
     ollama_reachable, ollama_models, ollama_error = _list_ollama_models()
     ollama_default = _pick_default_ollama_model(ollama_models)
 
-    if gemini_configured:
-        recommended = "gemini"
-    elif ollama_reachable and ollama_models:
+    if ollama_reachable and ollama_models:
         recommended = "ollama"
+    elif gemini_configured:
+        recommended = "gemini"
     else:
         recommended = "local"
 
@@ -163,8 +171,12 @@ def get_llm_status() -> Dict[str, Any]:
 
 
 def _build_system_prompt() -> str:
-    villages = build_villages()
-    village_lines = ", ".join(f"{v.id}={v.name}" for v in villages)
+    canonical = load_canonical_locations()
+    village_lines = ", ".join(f"{v['id']}={v['name']}" for v in canonical.villages)
+    shelter_lines = ", ".join(
+        f"{s['id']}={s['name']} ({s['village']})" for s in canonical.shelters
+    )
+    protected_lines = ", ".join(canonical.protected_names)
     return (
         "You are an emergency distress message interpreter for Vigilance, a winter mountain "
         "district control-room simulation.\n"
@@ -172,11 +184,24 @@ def _build_system_prompt() -> str:
         "(mixed Hindi-English in Latin script).\n\n"
         "Your job is ONLY to interpret the message and return a single valid JSON object. "
         "Never invent facts that are not explicitly stated or strongly implied by the words.\n"
-        "If no district village is mentioned, set village_id='UNKNOWN' and village='Unknown', "
+        "PROTECTED LOCATION ENTITIES (CRITICAL RULE):\n"
+        "- NEVER translate proper location names literally (for example, 'सूर्य टॉप' / 'Surya Top' "
+        "MUST stay 'Surya Top' and NEVER become 'sun tunnel', 'sun top', or 'sun peak'; "
+        "'Meghdoot Valley' MUST stay 'Meghdoot Valley' and NEVER become 'cloud messenger valley').\n"
+        "- Keep the exact canonical English spelling for all protected district villages, shelters, "
+        "roads, and landmarks inside `english_translation` and `summary`, while translating the "
+        "surrounding Hindi/Hinglish sentence into natural English.\n"
+        "- If the transcript has an ambiguous or low-confidence variation of a location name, do NOT "
+        "guess: set village_id='UNKNOWN', village='Unknown', include 'location' in missing_info, "
+        "and explain the ambiguity in interpretation_notes.\n"
+        "- If no district village is mentioned, set village_id='UNKNOWN' and village='Unknown', "
         "and include 'location' in missing_info.\n"
-        "If the number of affected people is not stated, set people_affected=null and include "
-        "'people_affected' in missing_info.\n\n"
+        "- If the number of affected people is not stated, set people_affected=null and include "
+        "'people_affected' in missing_info.\n"
+        "- If requested assistance is not explicitly stated, set requested_assistance='Unknown'.\n\n"
+        f"Protected location names (preserve exact wording): {protected_lines}\n"
         f"Known district villages: {village_lines}\n"
+        f"Known district shelters: {shelter_lines}\n"
         f"Allowed emergency_type values: {sorted(_ALLOWED_EMERGENCY_TYPES)}\n"
         f"Allowed severity values: {sorted(_ALLOWED_SEVERITIES)}\n"
         f"Allowed recommended_resource_kind values: {sorted(_ALLOWED_RESOURCE_KINDS)}\n"
@@ -187,14 +212,16 @@ def _build_system_prompt() -> str:
         '  "detected_language": "hi | en | hinglish | uncertain",\n'
         '  "language_confidence": 0.0,\n'
         '  "language_uncertain": false,\n'
-        '  "english_translation": "Faithful English translation preserving exact meaning",\n'
+        '  "english_translation": "Faithful English translation preserving exact meaning and protected location names",\n'
         '  "village_id": "V01..V12 or UNKNOWN",\n'
         '  "village": "Exact village name or Unknown",\n'
         '  "emergency_type": "one allowed emergency_type",\n'
         '  "severity": "CRITICAL | HIGH | MEDIUM | LOW",\n'
         '  "people_affected": 1,\n'
+        '  "injuries_or_immediate_risks": ["short factual strings"],\n'
         '  "medical_or_environmental_risks": ["short factual strings"],\n'
         '  "road_or_weather_concerns": ["short factual strings"],\n'
+        '  "requested_assistance": "Explicit assistance requested by caller or Unknown",\n'
         '  "missing_info": ["location", "people_affected"],\n'
         '  "recommended_resource_kind": "one allowed resource kind",\n'
         '  "protocol_topic": "one allowed protocol_topic",\n'
@@ -229,23 +256,43 @@ def _normalize_interpretation(
     original_transcript: str,
     village_hint: Optional[str] = None,
 ) -> LLMInterpretation:
+    canonical = load_canonical_locations()
     villages = build_villages()
     by_id = {v.id.upper(): v for v in villages}
     by_name = {v.name.lower(): v for v in villages}
 
+    # Resolve canonical location (exact, confident STT/Devanagari variation, or uncertain flag)
+    loc_match: LocationMatchResult = resolve_canonical_location(
+        original_transcript,
+        village_hint=village_hint,
+        canonical=canonical,
+    )
+
     # Strict village grounding — never allow hallucinated village names
     raw_vid = str(raw.get("village_id") or "").strip().upper()
     raw_vname = str(raw.get("village") or "").strip()
-    matched = by_id.get(raw_vid) or by_name.get(raw_vname.lower())
-    if matched is None:
-        combined_lower = f"{original_transcript} {raw.get('english_translation') or ''}".lower()
-        for v in villages:
-            if v.name.lower() in combined_lower or v.id.lower() in combined_lower:
-                matched = v
-                break
-    if matched is None and village_hint:
-        hint_lower = village_hint.strip().lower()
-        matched = by_name.get(hint_lower) or by_id.get(village_hint.strip().upper())
+    model_matched = by_id.get(raw_vid) or by_name.get(raw_vname.lower())
+
+    if loc_match.village_id != "UNKNOWN" and not loc_match.uncertain:
+        matched = by_id.get(loc_match.village_id.upper()) or model_matched
+    elif loc_match.uncertain:
+        # Low-confidence STT variation: only trust model match if exact text appears or hint matches
+        matched = (
+            model_matched
+            if (
+                model_matched is not None
+                and model_matched.name.lower() in original_transcript.lower()
+            )
+            else None
+        )
+    else:
+        matched = model_matched
+        if matched is None:
+            combined_lower = f"{original_transcript} {raw.get('english_translation') or ''}".lower()
+            for v in villages:
+                if v.name.lower() in combined_lower or v.id.lower() in combined_lower:
+                    matched = v
+                    break
 
     village_id = matched.id if matched else "UNKNOWN"
     village_name = matched.name if matched else "Unknown"
@@ -314,22 +361,75 @@ def _normalize_interpretation(
         raw_proto if raw_proto in _PROTOCOL_TOPICS else _infer_protocol_topic(EmergencyType(etype))
     )
 
-    # Normalize translation
+    # Normalize translation & enforce protected Vigilance place names
     eng_tx = raw.get("english_translation")
     if eng_tx is not None:
         eng_tx = str(eng_tx).strip() or None
     if lang == "en" and not eng_tx:
         eng_tx = original_transcript.strip()
 
-    risks = [str(x).strip() for x in (raw.get("medical_or_environmental_risks") or []) if str(x).strip()]
-    concerns = [str(x).strip() for x in (raw.get("road_or_weather_concerns") or []) if str(x).strip()]
+    effective_loc_match = (
+        loc_match
+        if (loc_match.village_id != "UNKNOWN" or loc_match.uncertain)
+        else (
+            LocationMatchResult(
+                village_id=village_id,
+                village=village_name,
+                confidence=0.9,
+                uncertain=False,
+            )
+            if village_id != "UNKNOWN"
+            else None
+        )
+    )
+    eng_tx = enforce_protected_locations_in_translation(
+        eng_tx,
+        location_match=effective_loc_match,
+        canonical=canonical,
+    )
+
+    med_risks = [
+        str(x).strip()
+        for x in (raw.get("medical_or_environmental_risks") or [])
+        if str(x).strip()
+    ]
+    inj_risks = [
+        str(x).strip()
+        for x in (raw.get("injuries_or_immediate_risks") or [])
+        if str(x).strip()
+    ]
+    risks = inj_risks or med_risks
+    if not inj_risks and med_risks:
+        inj_risks = list(med_risks)
+    if not med_risks and inj_risks:
+        med_risks = list(inj_risks)
+
+    concerns = [
+        str(x).strip()
+        for x in (raw.get("road_or_weather_concerns") or [])
+        if str(x).strip()
+    ]
+
+    raw_assist = str(raw.get("requested_assistance") or "").strip()
+    requested_assistance = raw_assist if raw_assist else "Unknown"
 
     summary = str(raw.get("summary") or "").strip()
+    if summary:
+        summary = (
+            enforce_protected_locations_in_translation(
+                summary,
+                location_match=effective_loc_match,
+                canonical=canonical,
+            )
+            or summary
+        )
     if not summary:
         loc_text = village_name if village_id != "UNKNOWN" else "unknown location"
         summary = f"{severity} {etype.replace('_', ' ')} at {loc_text}"
 
     notes = str(raw.get("interpretation_notes") or "").strip()
+    if loc_match.uncertain and village_id == "UNKNOWN":
+        notes = f"{notes} {loc_match.reason}".strip()
 
     return LLMInterpretation(
         detected_language=lang,
@@ -341,8 +441,10 @@ def _normalize_interpretation(
         emergency_type=etype,
         severity=severity,
         people_affected=people_affected,
-        medical_or_environmental_risks=risks,
+        medical_or_environmental_risks=med_risks,
+        injuries_or_immediate_risks=inj_risks,
         road_or_weather_concerns=concerns,
+        requested_assistance=requested_assistance,
         missing_info=missing_info,
         recommended_resource_kind=rec_kind,
         protocol_topic=proto_topic,
@@ -365,14 +467,32 @@ def _call_ollama(
     if not chosen_model:
         raise RuntimeError("No Ollama models installed locally. Run e.g. `ollama pull llama3.2:1b`.")
 
-    user_prompt = json.dumps(
-        {
-            "original_transcript": transcript,
-            "caller_selected_language": selected_language,
-            "optional_village_hint": village_hint or None,
-        },
-        ensure_ascii=False,
+    canonical = load_canonical_locations()
+    loc_match = resolve_canonical_location(
+        transcript,
+        village_hint=village_hint,
+        canonical=canonical,
     )
+    user_payload: Dict[str, Any] = {
+        "original_transcript": transcript,
+        "caller_selected_language": selected_language,
+        "optional_village_hint": village_hint or None,
+        "protected_entities": canonical.protected_names,
+    }
+    if loc_match.village_id != "UNKNOWN" and not loc_match.uncertain:
+        user_payload["matched_protected_location"] = {
+            "village_id": loc_match.village_id,
+            "canonical_name": loc_match.village,
+            "matched_text": loc_match.matched_span,
+            "instruction": (
+                f"Preserve '{loc_match.village}' verbatim in english_translation; "
+                "do NOT translate it literally."
+            ),
+        }
+    elif loc_match.uncertain:
+        user_payload["ambiguous_location_note"] = loc_match.reason
+
+    user_prompt = json.dumps(user_payload, ensure_ascii=False)
 
     resp = httpx.post(
         f"{DEFAULT_OLLAMA_BASE_URL}/api/chat",
@@ -411,11 +531,13 @@ def _call_gemini(
     chosen_model = (model or "").strip() or DEFAULT_GEMINI_MODEL
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{chosen_model}:generateContent"
 
+    canonical = load_canonical_locations()
     user_prompt = json.dumps(
         {
             "original_transcript": transcript,
             "caller_selected_language": selected_language,
             "optional_village_hint": village_hint or None,
+            "protected_entities": canonical.protected_names,
         },
         ensure_ascii=False,
     )
@@ -480,10 +602,10 @@ def interpret_transcript_with_llm(
     if provider == "auto":
         status = get_llm_status()
         candidates = []
-        if status["gemini"]["configured"]:
-            candidates.append("gemini")
         if status["ollama"]["reachable"] and status["ollama"]["models"]:
             candidates.append("ollama")
+        if status["gemini"]["configured"]:
+            candidates.append("gemini")
         if not candidates:
             return LLMCallResult(
                 success=False,
@@ -491,8 +613,8 @@ def interpret_transcript_with_llm(
                 provider_used="local",
                 fallback_used=True,
                 error_note=(
-                    "Neither GEMINI_API_KEY nor a reachable local Ollama instance was detected; "
-                    "using deterministic local emergency lexicon."
+                    "Neither a reachable local Ollama instance nor GEMINI_API_KEY was detected; "
+                    "using deterministic local emergency lexicon fallback."
                 ),
             )
     else:

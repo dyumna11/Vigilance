@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, Optional
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
@@ -31,11 +31,20 @@ from backend.operations import forecast_supply, get_protocol, list_protocols
 from backend.voice_intake import (
     TranslateRequest,
     VoiceIntakeRequest,
+    VoiceVerifyRequest,
     detect_language,
     process_voice_intake,
-    translate_to_english,
+    translate_and_extract_transcript,
+    verify_voice_incident,
 )
 from backend.voice_interpreter import get_llm_status
+from backend.whisper_service import (
+    AudioDecodeError,
+    EmptyAudioError,
+    WhisperUnavailableError,
+    get_whisper_status,
+    transcribe_audio_bytes,
+)
 
 app = FastAPI(
     title="Vigilance Local Control-Room API",
@@ -75,8 +84,59 @@ def health() -> Dict[str, Any]:
 
 @app.get("/llm-status")
 def llm_status() -> Dict[str, Any]:
-    """Return Gemini API configuration flag and reachable local Ollama models (no secrets)."""
-    return get_llm_status()
+    """Return Gemini API flag, reachable local Ollama models, and Whisper STT status."""
+    status = get_llm_status()
+    status["whisper"] = get_whisper_status()
+    return status
+
+
+@app.post("/transcribe")
+async def post_transcribe(
+    file: Optional[UploadFile] = File(default=None),
+    audio: Optional[UploadFile] = File(default=None),
+    selected_language: str = Form(default="auto"),
+) -> JSONResponse:
+    """Transcribe browser-recorded audio locally with faster-whisper (no dispatch)."""
+    upload = file or audio
+    if upload is None:
+        return JSONResponse(
+            status_code=400,
+            content={"error": "Missing audio file", "details": "Upload multipart field 'file' or 'audio'."},
+        )
+
+    audio_bytes = await upload.read()
+    try:
+        result = transcribe_audio_bytes(
+            audio_bytes,
+            filename=upload.filename,
+            content_type=upload.content_type,
+            selected_language=selected_language,
+        )
+    except EmptyAudioError as exc:
+        return JSONResponse(status_code=400, content={"error": "Empty or oversized audio", "details": str(exc)})
+    except AudioDecodeError as exc:
+        return JSONResponse(status_code=422, content={"error": "Audio decode failed", "details": str(exc)})
+    except WhisperUnavailableError as exc:
+        return JSONResponse(status_code=503, content={"error": "Whisper unavailable", "details": str(exc)})
+
+    detection = (
+        detect_language(result.transcript, selected_language)
+        if result.transcript
+        else None
+    )
+    return JSONResponse(
+        status_code=200,
+        content={
+            "is_simulation": True,
+            **result.model_dump(),
+            "detected_language": (
+                detection.detected_language
+                if detection is not None
+                else result.whisper_language
+            ),
+            "language_detection": detection.model_dump() if detection is not None else None,
+        },
+    )
 
 
 @app.post("/surge")
@@ -171,19 +231,26 @@ async def post_translate(request: Request) -> JSONResponse:
     except (ValidationError, ValueError) as exc:
         return JSONResponse(status_code=400, content={"error": "Invalid translation request", "details": str(exc)})
 
-    detection = detect_language(req.text, req.selected_language)
-    source_lang = (
-        detection.detected_language if detection.detected_language != "uncertain" else "uncertain"
-    )
-    translation = translate_to_english(req.text, source_lang)
     return JSONResponse(
         status_code=200,
-        content={
-            "is_simulation": True,
-            "language_detection": detection.model_dump(),
-            "translation": translation.model_dump(),
-        },
+        content=translate_and_extract_transcript(req),
     )
+
+
+@app.post("/voice-intake/verify")
+async def post_voice_verify(request: Request) -> JSONResponse:
+    try:
+        raw = await _raw_body_str(request)
+        req = VoiceVerifyRequest.model_validate_json(raw)
+    except (ValidationError, ValueError) as exc:
+        return JSONResponse(status_code=400, content={"error": "Invalid verification payload", "details": str(exc)})
+
+    try:
+        result = verify_voice_incident(req, get_store())
+    except KeyError as exc:
+        return JSONResponse(status_code=404, content={"error": "Incident not found", "details": str(exc)})
+
+    return JSONResponse(status_code=200, content=result)
 
 
 @app.post("/voice-intake")

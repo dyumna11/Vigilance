@@ -13,10 +13,12 @@ import type {
   Resource,
   Shelter,
   SurgeResponse,
+  TranscribeResponse,
   TranslateResponse,
   VoiceIntakePayload,
   VoiceIntakeResponse,
   VoiceLanguageOption,
+  VoiceVerifyResponse,
 } from "../types";
 import { forecast_supply } from "../utils/supplyForecast";
 
@@ -161,15 +163,50 @@ export async function get_protocol(topic: string): Promise<ProtocolNote> {
   }
 }
 
+export async function transcribeAudio(
+  audioBlob: Blob,
+  options?: {
+    filename?: string;
+    selectedLanguage?: VoiceLanguageOption;
+  }
+): Promise<TranscribeResponse> {
+  const formData = new FormData();
+  const filename = options?.filename || "recording.webm";
+  formData.append("file", audioBlob, filename);
+  formData.append("selected_language", options?.selectedLanguage ?? "auto");
+
+  const res = await fetch(`${API_BASE_URL}/transcribe`, {
+    method: "POST",
+    body: formData,
+  });
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : {};
+  if (!res.ok) {
+    const errMsg =
+      (data && (data.details || data.error || data.reason)) ||
+      `HTTP ${res.status} on /transcribe`;
+    throw new Error(String(errMsg));
+  }
+  return data as TranscribeResponse;
+}
+
 export async function translateTranscript(
   text: string,
-  selectedLanguage: VoiceLanguageOption = "auto"
+  selectedLanguage: VoiceLanguageOption = "auto",
+  options?: {
+    villageHint?: string | null;
+    provider?: string;
+    model?: string | null;
+  }
 ): Promise<TranslateResponse> {
   return requestJson<TranslateResponse>("/translate", {
     method: "POST",
     body: JSON.stringify({
       text,
       selected_language: selectedLanguage,
+      ...(options?.villageHint ? { village_hint: options.villageHint } : {}),
+      ...(options?.provider ? { provider: options.provider } : {}),
+      ...(options?.model ? { model: options.model } : {}),
     }),
   });
 }
@@ -178,6 +215,19 @@ export async function submitVoiceIntake(
   payload: VoiceIntakePayload
 ): Promise<VoiceIntakeResponse> {
   return requestJson<VoiceIntakeResponse>("/voice-intake", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function verifyVoiceIncident(payload: {
+  incident_id: string;
+  confirmed_village?: string | null;
+  confirmed_people_affected?: number | null;
+  location_consent?: boolean;
+  notes?: string;
+}): Promise<VoiceVerifyResponse> {
+  return requestJson<VoiceVerifyResponse>("/voice-intake/verify", {
     method: "POST",
     body: JSON.stringify(payload),
   });

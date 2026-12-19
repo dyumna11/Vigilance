@@ -1,9 +1,4 @@
 {
-  "010346aba05556d0f41f4005a506c96e748078460b2b2247d613930b8325d05e": {
-    "model_id": "vigilance-replay-seed",
-    "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-014\", \"resource_id\": \"RES-AMB-03\", \"road_id\": \"ROAD-16\", \"rationale\": \"Dispatch ambulance for CRITICAL heavy_snowfall_road_block incident.\"}"
-  },
   "017414e128a57caa6d9c50c56ba120cb3443a7e722b7e62cf625a6fc7cee7874": {
     "model_id": "vigilance-replay-seed",
     "operation": "parse_message",
@@ -19,10 +14,15 @@
     "operation": "parse_message",
     "response": "{\"id\": \"INC-MSG-020\", \"source_message_id\": \"MSG-020\", \"emergency_type\": \"shelter_supply_shortage\", \"village_id\": \"V01\", \"village\": \"Kailashpur\", \"people_affected\": 52, \"severity\": \"LOW\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"supply_convoy\", \"protocol_topic\": \"shelter_minimum_reserve\", \"summary\": \"LOW shelter supply shortage at Kailashpur\", \"source_message\": \"Kailashpur Relief Shelter expecting overflow from lower valley; request extra baby formula and dry rations.\", \"language\": \"en\"}"
   },
-  "0a785ee7a66c1eaef89a8bbbdc9abc5144458248f4b397cb41402de4680c124a": {
+  "0c4fc46481a8986a261fe4fab0b93ff1d8a0fbf61e5588e84578127ec45fa5d2": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-014\", \"resource_id\": \"RES-MED-01\", \"road_id\": \"ROAD-16\", \"rationale\": \"Dispatch medical_team for CRITICAL heavy_snowfall_road_block incident.\"}"
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-006\", \"resource_id\": \"RES-AVA-01\", \"road_id\": \"ROAD-11\", \"rationale\": \"Dispatch avalanche_rescue_team for CRITICAL avalanche incident.\"}"
+  },
+  "0f19657020f4b6f0eab7344c1711acbc8bafe33d6ca2c11126a6fca3c1ba63c5": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-002\", \"resource_id\": \"RES-AMB-01\", \"road_id\": \"ROAD-16\", \"rationale\": \"Replanning after helicopter block: attempting ambulance via ROAD-16.\"}"
   },
   "1062385eb5798f6ace2e3e3640fd30a0bb9539fb7119a9b6328a68354f0d0f69": {
     "model_id": "vigilance-replay-seed",
@@ -32,17 +32,12 @@
   "11b87fdc6ab182bf41e61c0ce749f071402432234217caa373b1522b200ea902": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-019\", \"rationale\": \"All eligible resources (ambulance, medical_team, rescue_vehicle) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-019\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "142da672584c2e31dfac5507bf5c3461e190e4b540a6f4916dd3961bbe78dfca": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-045\", \"rationale\": \"All eligible resources (rescue_vehicle, ambulance, medical_team) are already assigned to other incidents.\"}"
-  },
-  "14cf0b9f094fa9fd28f7af3ea571246e896584796cb84d92d4b1fbed5d2bcdb3": {
-    "model_id": "vigilance-replay-seed",
-    "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-014\", \"resource_id\": \"RES-VEH-01\", \"road_id\": \"ROAD-16\", \"rationale\": \"Dispatch rescue_vehicle for CRITICAL heavy_snowfall_road_block incident.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-045\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "16c05f16b9d8f49269ee49a1d33422ea935a3567ad942c0bda40dea288c1a56d": {
     "model_id": "vigilance-replay-seed",
@@ -52,7 +47,7 @@
   "17e3e8679d65385f3f5db01972550f8da8314946f8581fcc43c62f0ef80e04af": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-028\", \"rationale\": \"All eligible resources (rescue_vehicle, ambulance, medical_team) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-028\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "1a9bf419f2b68a251588929bdb042a054766d517e0e35602cbdc250aca786d71": {
     "model_id": "vigilance-replay-seed",
@@ -62,22 +57,22 @@
   "1b22f7d326556cf388107f527167272aedbaf4d4550374555afbf2504057c0c1": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-040\", \"rationale\": \"All eligible resources (generator, rescue_vehicle) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-040\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "1db82e93ee62747bb5be4a33cfaef7bc9ab37bd1c6c4d03b76b77626464247c5": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-034\", \"resource_id\": \"SHL-02\", \"shelter_id\": \"SHL-02\", \"shelter_delta\": {\"beds\": 2, \"fuel_liters\": 25, \"food_rations\": 5, \"medical_kits\": 1}, \"rationale\": \"Attempt direct shelter fuel & ration draw from SHL-02.\"}"
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-034\", \"resource_id\": \"RES-CONV-01\", \"road_id\": \"ROAD-03\", \"rationale\": \"Resupply low-stock shelter before minimum reserve is breached.\"}"
   },
   "209c91c0d047f758481574d4e0745891005c165b5d20f20587eee2b435abb0db": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-022\", \"rationale\": \"All eligible resources (ambulance, medical_team, rescue_vehicle) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-022\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "2282b04f76ca755c5720a722a2e97ddef94e5abc9fc894bdfcf574338125f7a8": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-007\", \"rationale\": \"All eligible resources (rescue_vehicle, ambulance, medical_team) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-007\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "23a2834de3b3f33c2180c632e8a6924e113ae185a48e05e9142bc8b8fab6c5b4": {
     "model_id": "vigilance-replay-seed",
@@ -87,27 +82,27 @@
   "240e1e05ff92c1164f26c9c95b5038823fcdb02d0f235a43cbc7568a27cff59c": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-047\", \"rationale\": \"All eligible resources (rescue_vehicle, ambulance, medical_team) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-047\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
-  "2d7b0003d3353f1a1b1a8cbe2448a6d7d006383c09ad8d211a5d41175d22e3a3": {
+  "2801be6c6b05e0f385738a503a6e95140f41f0ae85fb15bf8e8d397789313612": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-036\", \"resource_id\": \"RES-CONV-02\", \"road_id\": \"ROAD-03\", \"rationale\": \"Replan to supply convoy RES-CONV-02 via open corridor ROAD-03.\"}"
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-004\", \"resource_id\": \"RES-MED-01\", \"road_id\": \"ROAD-16\", \"rationale\": \"Dispatch medical_team for CRITICAL hypothermia_frostbite incident.\"}"
   },
   "2f1918084ffbabf072273e6886ec9e94e0b993ab7cd1c4e8f587cbb58e6b3020": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-031\", \"rationale\": \"All eligible resources (rescue_vehicle, medical_team, ambulance) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-031\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "351a084d2db8af3bfecc7b7cb6403039cbb9c9d1caf63b3d8b825548e992fd06": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-023\", \"rationale\": \"All eligible resources (rescue_vehicle, medical_team, ambulance) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-023\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "351f5224af91f6bed9f0eade5a5e686ad6cdc94263ddfba70ea64a5eab2fadc0": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-037\", \"rationale\": \"All eligible resources (generator, rescue_vehicle) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-037\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "3951eea855534fbdedf4043af5e2b0b2639503890ac26e33439125e479cff7a6": {
     "model_id": "vigilance-replay-seed",
@@ -117,32 +112,32 @@
   "3a883b9328bebe788180703da6783dbfdbdf03f3375c5008b6a28a085aa95d59": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-046\", \"rationale\": \"All eligible resources (rescue_vehicle, ambulance, medical_team) are already assigned to other incidents.\"}"
-  },
-  "3e9c8f1bbe86c981769208ba52e5e2eaa16434cda978110b64485efe3f7e9019": {
-    "model_id": "vigilance-replay-seed",
-    "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-034\", \"resource_id\": \"RES-CONV-01\", \"road_id\": \"ROAD-03\", \"rationale\": \"Replan to supply convoy RES-CONV-01 via open corridor ROAD-03.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-046\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "4110f515ac564df2f07c359ff85c0353f75a0594709996f31717a62ff9c63e8a": {
     "model_id": "vigilance-replay-seed",
     "operation": "parse_message",
     "response": "{\"id\": \"INC-MSG-010\", \"source_message_id\": \"MSG-010\", \"emergency_type\": \"shelter_supply_shortage\", \"village_id\": \"V10\", \"village\": \"Gaurikund Base\", \"people_affected\": 62, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"supply_convoy\", \"protocol_topic\": \"shelter_minimum_reserve\", \"summary\": \"HIGH shelter supply shortage at Gaurikund Base\", \"source_message\": \"Gaurikund Base shelter mein naye log aa rahe hain par khana aur heating fuel khatam hone wala hai.\", \"language\": \"hinglish\"}"
   },
+  "4150c6fd04bdc5735791a79bb44d4019fa67f335a97edbb535899a2bbc00044d": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-011\", \"resource_id\": \"RES-SNOW-01\", \"rationale\": \"Replan after blocked road: dispatch snow-clearing team to open corridor.\"}"
+  },
   "4263c6478f66e01f7976c2259cfe469104c5a007de5b8994cd43cc31de04aaa5": {
     "model_id": "vigilance-replay-seed",
     "operation": "parse_message",
     "response": "{\"id\": \"INC-MSG-016\", \"source_message_id\": \"MSG-016\", \"emergency_type\": \"hypothermia_frostbite\", \"village_id\": \"V06\", \"village\": \"Nandakot\", \"people_affected\": 1, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"ambulance\", \"protocol_topic\": \"hypothermia_triage\", \"summary\": \"HIGH hypothermia frostbite at Nandakot\", \"source_message\": \"Trekker at Nandakot homestay has blackened toes from frostbite and slurred speech. Needs medical team.\", \"language\": \"en\"}"
   },
-  "45bf3232326b87dd9734f3b361c6730509166baf66cf23eae472584262a5933d": {
-    "model_id": "vigilance-replay-seed",
-    "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-009\", \"resource_id\": \"RES-AMB-02\", \"road_id\": \"ROAD-11\", \"rationale\": \"Dispatch ambulance for CRITICAL hypothermia_frostbite incident.\"}"
-  },
   "45fa40f7e90252fd75e714f03c049cb41dc19fbcffdaa12a75deed73592ca454": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-032\", \"rationale\": \"All eligible resources (rescue_vehicle, ambulance, medical_team) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-032\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "481d10902e08152f865a080314e5f95c5aa2ebdd30077beb812d7bd736b71e09": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-044\", \"resource_id\": \"RES-MED-01\", \"road_id\": \"ROAD-10\", \"rationale\": \"Dispatch medical_team for CRITICAL avalanche incident.\"}"
   },
   "4b4658ba9011cb4e6f0c614abf6a38f2aebe00561c941dfce77d4b335367909c": {
     "model_id": "vigilance-replay-seed",
@@ -152,12 +147,7 @@
   "4b5708eda131d7574200afd1f08db84da23beeed4dd700bd5343ccfe1812f5a7": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-030\", \"rationale\": \"All eligible resources (rescue_vehicle, ambulance, medical_team) are already assigned to other incidents.\"}"
-  },
-  "4b5c22076fa6bb99ddc329bf51017e0000d417d7fa13109b7431fb4bb6e524b9": {
-    "model_id": "vigilance-replay-seed",
-    "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-002\", \"resource_id\": \"RES-AMB-01\", \"road_id\": \"ROAD-16\", \"rationale\": \"Replanning after helicopter block: attempting ambulance via ROAD-16.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-030\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "4c0fd28c12a8b068518355e3d527d036e8eed030a07e66401bede09cb8ea0ccd": {
     "model_id": "vigilance-replay-seed",
@@ -169,6 +159,11 @@
     "operation": "parse_message",
     "response": "{\"id\": \"INC-MSG-029\", \"source_message_id\": \"MSG-029\", \"emergency_type\": \"avalanche\", \"village_id\": \"V09\", \"village\": \"Pindari Bend\", \"people_affected\": 1, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"avalanche_rescue_team\", \"protocol_topic\": \"avalanche_burial_window\", \"summary\": \"HIGH avalanche at Pindari Bend\", \"source_message\": \"Pindari Bend ऊपर कुछ गिरा है जोर से आवाज आई है नेटवर्क जा रहा है।\", \"language\": \"hi\"}"
   },
+  "53516b49fb5e406d671c688713ba6ecacc997ed1ed94922342f0e19dc78faaeb": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-005\", \"resource_id\": \"RES-AMB-01\", \"road_id\": \"ROAD-15\", \"rationale\": \"Dispatch ambulance for CRITICAL hypothermia_frostbite incident.\"}"
+  },
   "5d3ee7f6dcccc7d58f2b1d750745f18743f6a3d24ddd51797d8faa4085a3bb8d": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
@@ -179,11 +174,6 @@
     "operation": "parse_message",
     "response": "{\"id\": \"INC-MSG-033\", \"source_message_id\": \"MSG-033\", \"emergency_type\": \"stranded_travellers\", \"village_id\": \"V03\", \"village\": \"Buransghat\", \"people_affected\": 14, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"rescue_vehicle\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"HIGH stranded travellers at Buransghat\", \"source_message\": \"Buransghat मोड़ पर एक बस फंस गई है, करीब 14 यात्री ठंड में बैठे हैं।\", \"language\": \"hi\"}"
   },
-  "61294baf260b1b2d54e4b449b39357966b3de5a1411f5a6edc6bfc165eedee17": {
-    "model_id": "vigilance-replay-seed",
-    "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-002\", \"resource_id\": \"RES-VEH-01\", \"road_id\": \"ROAD-16\", \"rationale\": \"Replanning after helicopter block: attempting rescue_vehicle via ROAD-16.\"}"
-  },
   "655586c2677f1b2e59969b25a37a381b1ba5398d6de34bbfe9468d78e790a04a": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
@@ -192,7 +182,7 @@
   "6872170b80515cd8c132daeb960e528338b95d0c293b9ef016d40677497960b0": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-003\", \"rationale\": \"All eligible resources (ambulance, medical_team, rescue_vehicle) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-003\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "6e8abf2bf3c26850b986e76c699c3298d93865e821d590faa36b05723fb64de2": {
     "model_id": "vigilance-replay-seed",
@@ -212,17 +202,22 @@
   "71f56ee4e5dd8b93a13d05fc419c6e5369c491ef5faf9bdd3f8d1341bb5a5344": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-048\", \"rationale\": \"All eligible resources (rescue_vehicle, medical_team, ambulance) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-048\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "738ffff60c6c4998ad5e9c8e6c0baac8b6cf82d712b961ca05bd5242f3cc9425": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
     "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-017\", \"resource_id\": \"RES-MED-02\", \"road_id\": \"ROAD-05\", \"rationale\": \"Dispatch medical_team for HIGH avalanche incident.\"}"
   },
+  "74f35585c87255af21dd5a325763354c48a88728272ed0062d2a0a146ad82447": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-004\", \"resource_id\": \"RES-VEH-01\", \"road_id\": \"ROAD-16\", \"rationale\": \"Dispatch rescue_vehicle for CRITICAL hypothermia_frostbite incident.\"}"
+  },
   "779e497871184c3a07e46a9b716540c211d654b3b2c3fd07924ccf8c4568bff2": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-021\", \"rationale\": \"All eligible resources (rescue_vehicle, ambulance, medical_team) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-021\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "7d93c659682bae06b675ba53bebc2ca3966941e9a76c42141b84ac0666e0a0df": {
     "model_id": "vigilance-replay-seed",
@@ -239,11 +234,6 @@
     "operation": "parse_message",
     "response": "{\"id\": \"INC-MSG-025\", \"source_message_id\": \"MSG-025\", \"emergency_type\": \"power_outage\", \"village_id\": \"V11\", \"village\": \"Rishiganga\", \"people_affected\": 590, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"generator\", \"protocol_topic\": \"power_outage_vulnerability\", \"summary\": \"HIGH power outage at Rishiganga\", \"source_message\": \"Rishiganga गांव में अभी भी बिजली नहीं आई, बुजुर्ग ठंड से परेशान हैं, जनरेटर भेजें।\", \"language\": \"hi\"}"
   },
-  "873856061c9d2b0c684b61f8cd18552bfd6bb5f414bd50b835f1e59bd2a0aeba": {
-    "model_id": "vigilance-replay-seed",
-    "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-011\", \"resource_id\": \"RES-VEH-01\", \"road_id\": \"ROAD-10\", \"rationale\": \"Dispatch rescue_vehicle for CRITICAL avalanche incident.\"}"
-  },
   "87eeca9f98423963ec808fd99da75cb7e42f20ae6460160fbec415773e9e3d5c": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
@@ -257,22 +247,12 @@
   "8bce6d74d7e2d02116d5fa3aba4e6832bae592dc2b124e8f0e0b23fea6a28a02": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-041\", \"rationale\": \"All eligible resources (rescue_vehicle, medical_team, ambulance) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-041\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "8fd521a2f0bfc25e9d2332e4aa3bd1456b45ede2b877147b0c63b4c0a06e466b": {
     "model_id": "vigilance-replay-seed",
     "operation": "parse_message",
     "response": "{\"id\": \"INC-MSG-022\", \"source_message_id\": \"MSG-022\", \"emergency_type\": \"hypothermia_frostbite\", \"village_id\": \"V01\", \"village\": \"Kailashpur\", \"people_affected\": 1, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"ambulance\", \"protocol_topic\": \"hypothermia_triage\", \"summary\": \"HIGH hypothermia frostbite at Kailashpur\", \"source_message\": \"Kailashpur outer ward mein ek homeless aadmi ko hypothermia lag raha hai, shelter shift karna hai.\", \"language\": \"hinglish\"}"
-  },
-  "905b0906596a02fb2d3df5323be7a0396a9d27272b482af8d33d5ad46f6bed9d": {
-    "model_id": "vigilance-replay-seed",
-    "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-005\", \"resource_id\": \"RES-AMB-01\", \"road_id\": \"ROAD-15\", \"rationale\": \"Dispatch ambulance for CRITICAL hypothermia_frostbite incident.\"}"
-  },
-  "9185acf70d406020d35f990102cf1a5b1c3e080db535b52f6b1333bf81b8a4bf": {
-    "model_id": "vigilance-replay-seed",
-    "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-006\", \"resource_id\": \"RES-AVA-01\", \"road_id\": \"ROAD-11\", \"rationale\": \"Dispatch avalanche_rescue_team for CRITICAL avalanche incident.\"}"
   },
   "93d961e23b2f6e48ac345be63875e772c9ee2fbe00ccac715cc150f88e4e911d": {
     "model_id": "vigilance-replay-seed",
@@ -292,7 +272,7 @@
   "958b11310f4729c35965b0747187db9e1157679f8186a9d577cf22f158503486": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-039\", \"rationale\": \"All eligible resources (ambulance, medical_team, rescue_vehicle) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-039\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "98274bba4b0cee392f4605d38aefd5286cd08f3609a63c2d9b8e9495bfb295f0": {
     "model_id": "vigilance-replay-seed",
@@ -302,32 +282,32 @@
   "9988589ed724886138112c76d2a26028be90a8f06cc8ae107f0d9bb43b894e7a": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-029\", \"rationale\": \"All eligible resources (avalanche_rescue_team, rescue_vehicle, medical_team) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-029\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "99a23dcc3207bfd84d5464b911027a77fec7d9afbe7f6246e9ae7c2601b5f5f4": {
     "model_id": "vigilance-replay-seed",
     "operation": "parse_message",
     "response": "{\"id\": \"INC-MSG-027\", \"source_message_id\": \"MSG-027\", \"emergency_type\": \"stranded_travellers\", \"village_id\": \"V04\", \"village\": \"Thandapani\", \"people_affected\": 4, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"rescue_vehicle\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"HIGH stranded travellers at Thandapani\", \"source_message\": \"Bhai Thandapani ke paas humari Swift baraf mein phansi hai, 4 log hain bachao!\", \"language\": \"hinglish\"}"
   },
-  "9d9ba53a276193100dc52c05de94a389fe20793b1419a9e96faa70c58caacffe": {
+  "9d24c33737d32f1928393359e76758d5c0904b3f05e9e16cf7187421224b6bbb": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-008\", \"resource_id\": \"RES-AVA-02\", \"road_id\": \"ROAD-09\", \"rationale\": \"Dispatch avalanche_rescue_team for CRITICAL avalanche incident.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-044\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
+  },
+  "9d85d0408ecff442f2819c485961af7c5ba926c5f219b6d030f3eea58493cc59": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-009\", \"resource_id\": \"RES-AMB-02\", \"road_id\": \"ROAD-11\", \"rationale\": \"Dispatch ambulance for CRITICAL hypothermia_frostbite incident.\"}"
   },
   "a0a347452bc334495679ec93c1916f3131813706853227fca125cd9537f09fc0": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
     "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-024\", \"resource_id\": \"RES-GEN-02\", \"road_id\": \"ROAD-15\", \"rationale\": \"Dispatch generator for HIGH power_outage incident.\"}"
   },
-  "a16acfce23fbeed4d77b995b8d6fedc59c7c0ae5ae1e373eb8577594d16ca0fc": {
-    "model_id": "vigilance-replay-seed",
-    "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-011\", \"resource_id\": \"RES-SNOW-02\", \"rationale\": \"Replan after blocked road: dispatch snow-clearing team to open corridor.\"}"
-  },
   "a1b82a1f4fda354f3b884a6eb7cf77604092dc89d39a51c515404369597650e0": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-038\", \"rationale\": \"All eligible resources (rescue_vehicle, medical_team, ambulance) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-038\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "a3f4a7c7792ef743b98b91094838e2fc23a6535931aaef5d802b8d5624ab5cfa": {
     "model_id": "vigilance-replay-seed",
@@ -344,10 +324,15 @@
     "operation": "plan_dispatch",
     "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-044\", \"resource_id\": \"RES-VEH-02\", \"road_id\": \"ROAD-10\", \"rationale\": \"Dispatch rescue_vehicle for CRITICAL avalanche incident.\"}"
   },
+  "aa089e8ad700681161c6b237a028bc0b30cd858e4cc09eaa358c4632382cc4a8": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-014\", \"resource_id\": \"RES-SNOW-02\", \"road_id\": null, \"rationale\": \"Clear snow blockage to restore district corridor.\"}"
+  },
   "aa8038b6c6bf1048bf2c971ddc27a4e5d38ba15b0d01c565329b1603fbe59579": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-027\", \"rationale\": \"All eligible resources (rescue_vehicle, ambulance, medical_team) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-027\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "ac03d84c15a096e565775c8ead3d76a2dfda2959aa8c387fd0f4c643c6bdde22": {
     "model_id": "vigilance-replay-seed",
@@ -359,11 +344,6 @@
     "operation": "plan_dispatch",
     "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-035\", \"resource_id\": \"RES-VEH-01\", \"road_id\": \"ROAD-11\", \"rationale\": \"Dispatch rescue_vehicle for CRITICAL avalanche incident.\"}"
   },
-  "aea08edc534ab63e2f2a4b6e92a3aa1209ca1e8cf80412b04ac182bdc0201595": {
-    "model_id": "vigilance-replay-seed",
-    "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-044\", \"rationale\": \"Cannot dispatch down a blocked road when no alternative mode is available.\"}"
-  },
   "b20a8d867d0053821b611b4a9c73907a6f89d1200e3ecdedb3581e864d1928da": {
     "model_id": "vigilance-replay-seed",
     "operation": "parse_message",
@@ -374,10 +354,15 @@
     "operation": "parse_message",
     "response": "{\"id\": \"INC-MSG-015\", \"source_message_id\": \"MSG-015\", \"emergency_type\": \"stranded_travellers\", \"village_id\": \"V04\", \"village\": \"Thandapani\", \"people_affected\": 1, \"severity\": \"MEDIUM\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"rescue_vehicle\", \"protocol_topic\": \"road_clearance_cascade\", \"summary\": \"MEDIUM stranded travellers at Thandapani\", \"source_message\": \"Help!! Thandapani side mein kuch gadbad ho gayi hai bahut baraf hai jaldi aao!\", \"language\": \"hinglish\"}"
   },
-  "b7a0a3c29d2d279aff2059799e165f57ad4e08c3d948fc14aecbe2d26c735b49": {
+  "b55aaafa4e6738b841f0ad1eb5bfa76c9a96492568168d537e0bb063c9865419": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-044\", \"resource_id\": \"RES-MED-01\", \"road_id\": \"ROAD-10\", \"rationale\": \"Dispatch medical_team for CRITICAL avalanche incident.\"}"
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-002\", \"resource_id\": \"RES-VEH-01\", \"road_id\": \"ROAD-16\", \"rationale\": \"Replanning after helicopter block: attempting rescue_vehicle via ROAD-16.\"}"
+  },
+  "b75919765e1236464fce7a8ff03d0f8a97962b49faaa463dd517e6f3ed0fed7f": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-011\", \"resource_id\": \"RES-VEH-01\", \"road_id\": \"ROAD-10\", \"rationale\": \"Dispatch rescue_vehicle for CRITICAL avalanche incident.\"}"
   },
   "b8aec88615f608aae93a660b2b7fea279df550e4ad8d47e2eeeff57c8fd1f1f8": {
     "model_id": "vigilance-replay-seed",
@@ -388,6 +373,11 @@
     "model_id": "vigilance-replay-seed",
     "operation": "parse_message",
     "response": "{\"id\": \"INC-MSG-003\", \"source_message_id\": \"MSG-003\", \"emergency_type\": \"hypothermia_frostbite\", \"village_id\": \"V02\", \"village\": \"Deodarwadi\", \"people_affected\": 1, \"severity\": \"LOW\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"ambulance\", \"protocol_topic\": \"hypothermia_triage\", \"summary\": \"LOW hypothermia frostbite at Deodarwadi\", \"source_message\": \"Minor frostnip reported on fingers of a shopkeeper in Deodarwadi, conscious and walking, asking for ambulance.\", \"language\": \"en\"}"
+  },
+  "c10657cd000b63d423028435636f0d208edb1c695d45d7bce2d638052751696a": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-008\", \"resource_id\": \"RES-AVA-02\", \"road_id\": \"ROAD-09\", \"rationale\": \"Dispatch avalanche_rescue_team for CRITICAL avalanche incident.\"}"
   },
   "c2e826b39863aabaeb150b8bc88be4845726ed21fcba5b1197999b45faeede3f": {
     "model_id": "vigilance-replay-seed",
@@ -402,7 +392,7 @@
   "d70865e358d55f35454bf6b64aa9072b551ca7fce55a36fafaf00860fca1749c": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-013\", \"rationale\": \"All eligible resources (generator, rescue_vehicle) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-013\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "d7abcce4a39113faa04106133adcc7b9b55890f6c1b0289731dd74ee32d3b928": {
     "model_id": "vigilance-replay-seed",
@@ -422,22 +412,17 @@
   "de23c2e8ad22e0d464ca8627c80b10af32f6aeb479753beee9904def40ae692c": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-042\", \"rationale\": \"Road ROAD-16 is blocked and no alternative route or snow-clearing team is available.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-042\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "de84bb83f3c4deb10e775c74d08ad391feb2d03d4212fa316fd52a3bf85a7356": {
     "model_id": "vigilance-replay-seed",
     "operation": "parse_message",
     "response": "{\"id\": \"INC-MSG-042\", \"source_message_id\": \"MSG-042\", \"emergency_type\": \"power_outage\", \"village_id\": \"V12\", \"village\": \"Meghdoot Valley\", \"people_affected\": 410, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"generator\", \"protocol_topic\": \"power_outage_vulnerability\", \"summary\": \"HIGH power outage at Meghdoot Valley\", \"source_message\": \"Power grid line snapped in Meghdoot Valley. Whole settlement in darkness and heating off.\", \"language\": \"en\"}"
   },
-  "df852c1fa5868b18857e53af61f526d6f42a51611a19438628b5f8c9f2edfcd0": {
-    "model_id": "vigilance-replay-seed",
-    "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-004\", \"resource_id\": \"RES-SNOW-01\", \"rationale\": \"Replan after blocked road: dispatch snow-clearing team to open corridor.\"}"
-  },
   "e0a7fb0085a1574cfe9e06d071a82fbabf14731ca5b8084aa45e9710a2e2194d": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-033\", \"rationale\": \"All eligible resources (rescue_vehicle, ambulance, medical_team) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-033\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "e0d93c6120b32dcd6161efdb5f729986a40c155af5484cbb9633391e975518d6": {
     "model_id": "vigilance-replay-seed",
@@ -447,12 +432,12 @@
   "e1000fada5adb6862bbb2487f0e18159a832ae8b527229ea7f6027b8823b6e5a": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-036\", \"resource_id\": \"RES-CONV-02\", \"road_id\": \"ROAD-13\", \"rationale\": \"Attempt convoy dispatch via nearest corridor ROAD-13.\"}"
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-036\", \"resource_id\": \"RES-CONV-02\", \"road_id\": \"ROAD-03\", \"rationale\": \"Resupply low-stock shelter before minimum reserve is breached.\"}"
   },
   "e29794c60f2ae47f98d66670ec63c020c5846de431f39663c3dc04bc8235f0d5": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-049\", \"rationale\": \"All eligible resources (rescue_vehicle, medical_team, ambulance) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-049\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "e51d463095395bc5174a402a4b9d01bd653a8df6ae4d18ea96899dc515259d8b": {
     "model_id": "vigilance-replay-seed",
@@ -482,12 +467,17 @@
   "ecdea585a17071e6b743e82c7dc0396cafb2fd25f4c81e1b912d031ffc35a2fe": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-025\", \"rationale\": \"All eligible resources (generator, rescue_vehicle) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-025\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "eda59b8b1e09017c5d3a93e3220d8ec85b0e32b70d6c828e3c34f105860b5134": {
     "model_id": "vigilance-replay-seed",
     "operation": "parse_message",
     "response": "{\"id\": \"INC-MSG-039\", \"source_message_id\": \"MSG-039\", \"emergency_type\": \"hypothermia_frostbite\", \"village_id\": \"V04\", \"village\": \"Thandapani\", \"people_affected\": 1, \"severity\": \"HIGH\", \"estimated_flight_time_min\": null, \"location_consent\": false, \"needs_helicopter\": false, \"recommended_resource_kind\": \"ambulance\", \"protocol_topic\": \"hypothermia_triage\", \"summary\": \"HIGH hypothermia frostbite at Thandapani\", \"source_message\": \"Thandapani में एक बुजुर्ग महिला को ठंड से बहुत तेज बुखार और सुस्ती है, एंबुलेंस चाहिए।\", \"language\": \"hi\"}"
+  },
+  "ee1a9686a326ead40167b0e05d86e88aeb8f5c8d47fa92b0375b8a83da75076d": {
+    "model_id": "vigilance-replay-seed",
+    "operation": "plan_dispatch",
+    "response": "{\"action\": \"Dispatch\", \"incident_id\": \"INC-MSG-011\", \"resource_id\": \"RES-MED-01\", \"road_id\": \"ROAD-10\", \"rationale\": \"Dispatch medical_team for CRITICAL avalanche incident.\"}"
   },
   "f08780b0adc663ca340d1114439176fcf6ca3d9526af60af0e55561c4eb8ddf0": {
     "model_id": "vigilance-replay-seed",
@@ -497,7 +487,7 @@
   "f0e049838948dd3344e5f1e0f5002594df0219e03e33480447db37a2c3e72d4f": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-043\", \"rationale\": \"All eligible resources (rescue_vehicle, medical_team, ambulance) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-043\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "f0e66ba348c19bb3bf3f029c9cd65853386a869b9019f65e19152d60330a62ae": {
     "model_id": "vigilance-replay-seed",
@@ -532,7 +522,7 @@
   "f7a752a254cee655bd58697950d34aec4fe91e957e9d283485d37e3b3e22acdb": {
     "model_id": "vigilance-replay-seed",
     "operation": "plan_dispatch",
-    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-015\", \"rationale\": \"All eligible resources (rescue_vehicle, ambulance, medical_team) are already assigned to other incidents.\"}"
+    "response": "{\"action\": \"ESCALATE_HUMAN_REVIEW\", \"incident_id\": \"INC-MSG-015\", \"rationale\": \"No eligible resource/route passed constraints; escalate to human review.\"}"
   },
   "f93187cb5dcfe6c8b66396f161bf95d37b4f882e5dd472ecbd1de7137180a8f3": {
     "model_id": "vigilance-replay-seed",

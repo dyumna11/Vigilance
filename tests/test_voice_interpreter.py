@@ -174,3 +174,106 @@ def test_interpret_graceful_fallback_when_gemini_key_missing(monkeypatch):
     assert res.provider_used == "local"
     assert res.fallback_used is True
     assert "GEMINI_API_KEY" in (res.error_note or "")
+
+
+def test_ollama_receives_protected_locations_and_blocks_literal_mistranslation():
+    from backend.location_resolver import load_canonical_locations
+
+    canonical = load_canonical_locations()
+    assert "Surya Top" in canonical.protected_names
+    assert "Meghdoot Valley" in canonical.protected_names
+    assert "Kailashpur Relief Shelter" in canonical.protected_names
+    assert "ROAD-10" in canonical.protected_names
+
+    # Simulate Ollama accidentally translating "सूर्य टॉप" literally as "sun tunnel"
+    raw_bad_ollama = json.dumps(
+        {
+            "detected_language": "hi",
+            "language_confidence": 0.96,
+            "language_uncertain": False,
+            "english_translation": "We are trapped at sun tunnel. We urgently need medical assistance.",
+            "village_id": "V08",
+            "village": "Surya Top",
+            "emergency_type": "hypothermia_frostbite",
+            "severity": "CRITICAL",
+            "people_affected": None,
+            "injuries_or_immediate_risks": ["Medical attention required"],
+            "road_or_weather_concerns": ["Trapped"],
+            "requested_assistance": "Medical assistance",
+            "missing_info": ["people_affected"],
+            "recommended_resource_kind": "ambulance",
+            "protocol_topic": "hypothermia_triage",
+            "summary": "Critical medical emergency at sun tunnel",
+        }
+    )
+
+    with (
+        patch(
+            "backend.voice_interpreter.httpx.get",
+            return_value=_mock_httpx_response({"models": [{"name": "qwen2.5:3b"}]}),
+        ),
+        patch(
+            "backend.voice_interpreter.httpx.post",
+            return_value=_mock_httpx_response({"message": {"content": raw_bad_ollama}}),
+        ) as mock_post,
+    ):
+        res = interpret_transcript_with_llm(
+            "हम सूर्य टॉप में फंस गए हैं। हमें तुरंत चिकित्सा सहायता चाहिए।",
+            provider="ollama",
+            model="qwen2.5:3b",
+        )
+
+    assert res.success is True
+    assert res.interpretation is not None
+    # Literal artifact "sun tunnel" must be guarded back to canonical "Surya Top"
+    assert res.interpretation.english_translation == (
+        "We are trapped at Surya Top. We urgently need medical assistance."
+    )
+    assert "sun tunnel" not in res.interpretation.english_translation.lower()
+    assert "Surya Top" in res.interpretation.summary
+    assert res.interpretation.village_id == "V08"
+
+    # Verify protected entities and canonical match were passed to Ollama in the prompt
+    posted_json = mock_post.call_args.kwargs["json"]
+    system_msg = posted_json["messages"][0]["content"]
+    user_msg = json.loads(posted_json["messages"][1]["content"])
+    assert "Surya Top" in system_msg
+    assert "Meghdoot Valley" in system_msg
+    assert "sun tunnel" in system_msg
+    assert "Surya Top" in user_msg["protected_entities"]
+    assert user_msg["matched_protected_location"]["canonical_name"] == "Surya Top"
+
+
+def test_ambiguous_stt_location_variation_flagged_for_human_review_not_guessed():
+    from backend.location_resolver import resolve_canonical_location
+
+    # Confident phonetic STT variation ("Sooraj Top") -> resolves to V08 Surya Top
+    confident = resolve_canonical_location("Hum Sooraj Top mein phas gaye hain.")
+    assert confident.village_id == "V08"
+    assert confident.village == "Surya Top"
+    assert confident.uncertain is False
+
+    # Ambiguous low-confidence variation ("Surajpur ridge") -> does NOT guess, flags human review
+    ambiguous = resolve_canonical_location("We are trapped near Surajpur ridge.")
+    assert ambiguous.village_id == "UNKNOWN"
+    assert ambiguous.village == "Unknown"
+    assert ambiguous.uncertain is True
+    assert len(ambiguous.candidate_suggestions) >= 1
+
+    # Normalization preserves UNKNOWN + missing_info: location when variation is ambiguous
+    norm = _normalize_interpretation(
+        {
+            "detected_language": "en",
+            "language_confidence": 0.95,
+            "english_translation": "We are trapped near Surajpur ridge.",
+            "village_id": "V05",  # even if model guessed V05, ambiguous STT span is not trusted blindly
+            "village": "Shikhar Ridge",
+            "emergency_type": "stranded_travellers",
+            "severity": "HIGH",
+        },
+        original_transcript="We are trapped near Surajpur ridge.",
+    )
+    assert norm.village_id == "UNKNOWN"
+    assert norm.village == "Unknown"
+    assert "location" in norm.missing_info
+    assert "Ambiguous location variation" in norm.interpretation_notes

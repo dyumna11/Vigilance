@@ -189,3 +189,72 @@ def test_http_translate_and_voice_intake_endpoints():
         },
     )
     assert live_resp.status_code == 503
+
+
+def test_protected_place_names_preserved_across_hindi_english_hinglish_and_triage():
+    # Expected Hindi test case
+    hi_input = "हम सूर्य टॉप में फंस गए हैं। हमें तुरंत चिकित्सा सहायता चाहिए।"
+    hi_det = detect_language(hi_input, "auto")
+    assert hi_det.detected_language == "hi"
+    hi_tx = translate_to_english(hi_input, "hi")
+    assert hi_tx.original_text == hi_input
+    assert (
+        hi_tx.english_translation
+        == "We are trapped at Surya Top. We urgently need medical assistance."
+    )
+
+    # Required Hinglish & English test cases
+    hg_surya = "Hum Surya Top mein phas gaye hain."
+    hg_surya_tx = translate_to_english(hg_surya, "hinglish")
+    assert hg_surya_tx.original_text == hg_surya
+    assert hg_surya_tx.english_translation == "We are trapped at Surya Top."
+
+    hg_meghdoot = "Meghdoot Valley mein road block hai."
+    hg_meghdoot_tx = translate_to_english(hg_meghdoot, "hinglish")
+    assert hg_meghdoot_tx.original_text == hg_meghdoot
+    assert hg_meghdoot_tx.english_translation == "The road is blocked in Meghdoot Valley."
+
+    en_surya = "We are trapped at Surya Top."
+    en_surya_tx = translate_to_english(en_surya, "en")
+    assert en_surya_tx.original_text == en_surya
+    assert en_surya_tx.english_translation == "We are trapped at Surya Top."
+
+    # Verify translation feeds existing incident extraction and triage pipeline (Hindi -> Surya Top V08)
+    store = _fresh_store()
+    res = process_voice_intake(
+        VoiceIntakeRequest(
+            session_id="CALL-SURYA-HI-1",
+            capture_method="microphone_whisper",
+            original_transcript=hi_input,
+            selected_language="hi",
+        ),
+        store,
+    )
+    assert res["extraction"]["village_id"] == "V08"
+    assert res["extraction"]["village"] == "Surya Top"
+    assert res["translation"]["original_text"] == hi_input
+    assert (
+        res["translation"]["english_translation"]
+        == "We are trapped at Surya Top. We urgently need medical assistance."
+    )
+    assert res["incident"]["source_message"] == hi_input
+    assert res["incident"]["village"] == "Surya Top"
+    assert any("ROAD-10" in c for c in res["route_constraints"])
+    assert res["cedar_decision"]["status"] == "ESCALATED"
+
+    # Verify ambiguous STT variation escalates to human_review instead of guessing
+    store_ambig = _fresh_store()
+    ambig_res = process_voice_intake(
+        VoiceIntakeRequest(
+            session_id="CALL-AMBIG-1",
+            capture_method="microphone_whisper",
+            original_transcript="We are trapped near Surajpur ridge.",
+            selected_language="en",
+        ),
+        store_ambig,
+    )
+    assert ambig_res["extraction"]["village_id"] == "UNKNOWN"
+    assert ambig_res["extraction"]["village"] == "Unknown"
+    assert "location" in ambig_res["extraction"]["missing_info"]
+    assert ambig_res["incident"]["status"] == "human_review"
+    assert "Ambiguous location variation" in ambig_res["incident"]["review_reason"]

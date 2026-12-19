@@ -30,6 +30,11 @@ from backend.guard import (
     StoreType,
     evaluate_and_execute_guard,
 )
+from backend.location_resolver import (
+    enforce_protected_locations_in_translation,
+    load_canonical_locations,
+    resolve_canonical_location,
+)
 from backend.model_provider import (
     LiveBedrockDisabledError,
     ModelMode,
@@ -126,6 +131,9 @@ _ENGLISH_MARKERS = {
 # Ordered longest-phrase-first so multi-word idioms translate naturally without inventing facts.
 _PHRASE_REPLACEMENTS: Tuple[Tuple[str, str], ...] = (
     ("हम बर्फ में फंस गए हैं", "We are stranded in the snow"),
+    ("हमें तुरंत चिकित्सा सहायता चाहिए", "we urgently need medical assistance"),
+    ("तुरंत चिकित्सा सहायता चाहिए", "urgently need medical assistance"),
+    ("चिकित्सा सहायता चाहिए", "need medical assistance"),
     ("यहाँ एक बुजुर्ग की तबीयत खराब हो रही है", "an elderly person's health is deteriorating here"),
     ("एक बुजुर्ग की तबीयत खराब हो रही है", "an elderly person's health is deteriorating"),
     ("बुजुर्ग की तबीयत खराब हो रही है", "an elderly person's health is deteriorating"),
@@ -141,7 +149,9 @@ _PHRASE_REPLACEMENTS: Tuple[Tuple[str, str], ...] = (
     ("बिजली गुल है", "power is out"),
     ("hum gaon mein phas gaye hain", "We are stranded in the village"),
     ("gaon mein phas gaye hain", "are stranded in the village"),
+    ("mein phas gaye hain", "are trapped at"),
     ("phas gaye hain", "are stranded"),
+    ("mein road block hai", "has a blocked road"),
     ("road block hai", "the road is blocked"),
     ("aur ek patient ko urgent help chahiye", "and one patient needs urgent help"),
     ("patient ko urgent help chahiye", "a patient needs urgent help"),
@@ -156,6 +166,10 @@ _PHRASE_REPLACEMENTS: Tuple[Tuple[str, str], ...] = (
 _TOKEN_TRANSLATIONS: Dict[str, str] = {
     # Hindi (Devanagari)
     "हम": "we",
+    "हमें": "we",
+    "तुरंत": "urgently",
+    "चिकित्सा": "medical",
+    "सहायता": "assistance",
     "लोग": "people",
     "बर्फ": "snow",
     "बर्फबारी": "snowfall",
@@ -257,7 +271,9 @@ class VoiceExtractionResult(BaseModel):
     severity: str
     people_affected: Optional[int] = None
     medical_or_environmental_risks: List[str] = Field(default_factory=list)
+    injuries_or_immediate_risks: List[str] = Field(default_factory=list)
     road_or_weather_concerns: List[str] = Field(default_factory=list)
+    requested_assistance: str = "Unknown"
     missing_info: List[str] = Field(default_factory=list)
     recommended_resource_kind: str
     protocol_topic: str
@@ -266,23 +282,37 @@ class VoiceExtractionResult(BaseModel):
 class TranslateRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=2000)
     selected_language: str = "auto"
+    village_hint: Optional[str] = None
+    provider: InterpreterProvider = Field(default="auto")
+    model: Optional[str] = Field(default=None, max_length=120)
 
 
 class VoiceIntakeRequest(BaseModel):
     session_id: str = Field(..., min_length=2, max_length=100)
     channel: str = Field(default="web_mic")
-    capture_method: str = Field(default="microphone_web_speech")
+    capture_method: str = Field(default="microphone_whisper")
     original_transcript: str = Field(..., min_length=1, max_length=2000)
     english_translation: Optional[str] = Field(default=None, max_length=2000)
     selected_language: str = Field(default="auto")
+    whisper_language: Optional[str] = None
+    whisper_confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     call_duration_sec: float = Field(default=0.0, ge=0.0)
     call_started_at: Optional[str] = None
     location_consent: bool = False
+    caller_verified: bool = False
     village_hint: Optional[str] = None
     caller_ref_masked: Optional[str] = None
     mode: Optional[ModelMode] = None
     interpreter_provider: InterpreterProvider = Field(default="auto")
     interpreter_model: Optional[str] = Field(default=None, max_length=120)
+
+
+class VoiceVerifyRequest(BaseModel):
+    incident_id: str = Field(..., min_length=3, max_length=100)
+    confirmed_village: Optional[str] = None
+    confirmed_people_affected: Optional[int] = Field(default=None, ge=0)
+    location_consent: Optional[bool] = None
+    notes: Optional[str] = None
 
 
 def _now_iso() -> str:
@@ -386,9 +416,13 @@ def translate_to_english(text: str, source_language: str) -> TranslationResult:
         )
 
     if source_language == "en":
+        protected_en = enforce_protected_locations_in_translation(
+            cleaned,
+            location_match=resolve_canonical_location(cleaned),
+        )
         return TranslationResult(
             original_text=cleaned,
-            english_translation=cleaned,
+            english_translation=protected_en,
             source_language="en",
             status="not_needed",
             note="Original speech is already in English.",
@@ -403,9 +437,44 @@ def translate_to_english(text: str, source_language: str) -> TranslationResult:
             note="Language detection is uncertain; select Hindi, English, or Hinglish to translate.",
         )
 
-    # 1. Apply exact/multi-word emergency phrase matches first
+    # 0. Protect canonical Vigilance place names (and confident Devanagari/STT matches)
+    #    before running lexical translation so proper nouns are never translated literally.
+    canonical = load_canonical_locations()
+    loc_match = resolve_canonical_location(cleaned, canonical=canonical)
     working = cleaned
+    placeholder_map: Dict[str, str] = {}
     phrase_matched = False
+
+    if (
+        loc_match.village != "Unknown"
+        and not loc_match.uncertain
+        and loc_match.matched_span
+    ):
+        placeholder = "VIGILANCELOC0"
+        placeholder_map[placeholder] = loc_match.village
+        span_pat = re.compile(re.escape(loc_match.matched_span), re.IGNORECASE)
+        working = span_pat.sub(placeholder, working, count=1)
+
+    for idx, pname in enumerate(sorted(canonical.protected_names, key=len, reverse=True), start=1):
+        pat = re.compile(rf"(?<!\w){re.escape(pname)}(?!\w)", re.IGNORECASE)
+        if pat.search(working):
+            ph = f"VIGILANCELOC{idx}"
+            placeholder_map[ph] = pname
+            working = pat.sub(ph, working)
+
+    # Location-aware Hindi/Hinglish sentence templates (around protected placeholders)
+    loc_patterns: Tuple[Tuple[str, str], ...] = (
+        (r"हम\s+(VIGILANCELOC\d+)\s+में\s+फंस\s+गए\s+हैं", r"We are trapped at \1"),
+        (r"\bhum\s+(VIGILANCELOC\d+)\s+mein\s+phas\s+gaye\s+hain\b", r"We are trapped at \1"),
+        (r"\b(VIGILANCELOC\d+)\s+mein\s+road\s+block\s+hai\b", r"The road is blocked in \1"),
+    )
+    for pat_str, repl in loc_patterns:
+        new_working, count = re.subn(pat_str, repl, working, flags=re.IGNORECASE)
+        if count > 0:
+            working = new_working
+            phrase_matched = True
+
+    # 1. Apply exact/multi-word emergency phrase matches next
     for src, tgt in _PHRASE_REPLACEMENTS:
         if src in working:
             working = working.replace(src, tgt)
@@ -417,7 +486,7 @@ def translate_to_english(text: str, source_language: str) -> TranslationResult:
     # 2. Translate remaining Hindi/Hinglish tokens conservatively
     # Preserve English contractions/possessives (e.g. "person's") and treat danda (।/॥) as punctuation.
     raw_tokens = re.findall(
-        r"[A-Za-z]+(?:'[A-Za-z]+)*|[\u0900-\u0963\u0966-\u097F]+|\d+|[।॥]+|[^\w\s\u0900-\u097F]+",
+        r"VIGILANCELOC\d+|[A-Za-z]+(?:'[A-Za-z]+)*|[\u0900-\u0963\u0966-\u097F]+|\d+|[।॥]+|[^\w\s\u0900-\u097F]+",
         working,
     )
     translated_parts: List[str] = []
@@ -425,6 +494,10 @@ def translate_to_english(text: str, source_language: str) -> TranslationResult:
     total_word_tokens = 0
 
     for tok in raw_tokens:
+        if tok in placeholder_map:
+            translated_parts.append(tok)
+            total_word_tokens += 1
+            continue
         if tok in ("।", "॥"):
             translated_parts.append(".")
             continue
@@ -447,12 +520,26 @@ def translate_to_english(text: str, source_language: str) -> TranslationResult:
                 untranslated_non_ascii += 1
             translated_parts.append(tok)
 
-    # Tidy spacing around punctuation
+    # Tidy spacing around punctuation and capitalize sentence starts
     rendered = " ".join(p for p in translated_parts if p != "").strip()
     rendered = re.sub(r"\s+([.,!?])", r"\1", rendered)
     rendered = re.sub(r"\s+'\s+", "'", rendered)
+    for ph, canonical_name in placeholder_map.items():
+        rendered = rendered.replace(ph, canonical_name)
     if rendered:
-        rendered = rendered[0].upper() + rendered[1:]
+        rendered = re.sub(
+            r"(^|[.!?]\s+)([a-z])",
+            lambda m: m.group(1) + m.group(2).upper(),
+            rendered,
+        )
+    rendered = (
+        enforce_protected_locations_in_translation(
+            rendered,
+            location_match=loc_match,
+            canonical=canonical,
+        )
+        or rendered
+    )
 
     if untranslated_non_ascii > 0 and not phrase_matched and untranslated_non_ascii >= max(1, total_word_tokens // 2):
         return TranslationResult(
@@ -524,36 +611,24 @@ def extract_voice_signals(
     combined = f"{original_text} {english_text or ''}".strip()
     lower = combined.lower()
 
-    villages = build_villages()
-    matched_village = None
-    for v in villages:
-        if v.name.lower() in lower or v.id.lower() in lower:
-            matched_village = v
-            break
-    if matched_village is None and village_hint:
-        hint_lower = village_hint.strip().lower()
-        for v in villages:
-            if v.name.lower() == hint_lower or v.id.lower() == hint_lower:
-                matched_village = v
-                break
-
-    village_id = matched_village.id if matched_village else "UNKNOWN"
-    village_name = matched_village.name if matched_village else "Unknown"
+    loc_match = resolve_canonical_location(combined, village_hint=village_hint)
+    village_id = loc_match.village_id if not loc_match.uncertain else "UNKNOWN"
+    village_name = loc_match.village if not loc_match.uncertain else "Unknown"
 
     missing_info: List[str] = []
-    if matched_village is None:
+    if village_id == "UNKNOWN":
         missing_info.append("location")
 
     # Risks & weather/road concerns explicitly mentioned
     risks: List[str] = []
-    if any(k in lower for k in ("तबीयत", "patient", "medical", "unconscious", "behos", "injured", "health", "deteriorating")):
+    if any(k in lower for k in ("तबीयत", "चिकित्सा", "patient", "medical", "unconscious", "behos", "injured", "health", "deteriorating")):
         risks.append("Medical attention / deteriorating patient health")
     if any(k in lower for k in ("बुजुर्ग", "elderly", "grandfather", "dada")):
         risks.append("Vulnerable elderly patient")
     if any(k in lower for k in ("hypothermia", "frostbite", "सुन्न", "cold", "freezing")):
         risks.append("Cold exposure / hypothermia risk")
-    if any(k in lower for k in ("avalanche", "हिमस्खलन", "buried", "trapped")):
-        risks.append("Avalanche entrapment / burial hazard")
+    if any(k in lower for k in ("avalanche", "हिमस्खलन", "buried", "trapped", "फंस", "फंसे")):
+        risks.append("Entrapment / avalanche hazard")
 
     road_weather: List[str] = []
     if any(k in lower for k in ("snow", "snowfall", "बर्फ", "बर्फबारी", "baraf")):
@@ -568,7 +643,7 @@ def extract_voice_signals(
         etype = EmergencyType.AVALANCHE
     elif any(k in lower for k in ("hypothermia", "frostbite", "frostnip", "सुन्न", "behos", "unconscious")):
         etype = EmergencyType.HYPOTHERMIA_FROSTBITE
-    elif any(k in lower for k in ("patient", "medical", "तबीयत", "injured", "unwell", "deteriorating")):
+    elif any(k in lower for k in ("patient", "medical", "चिकित्सा", "तबीयत", "injured", "unwell", "deteriorating")):
         etype = EmergencyType.HYPOTHERMIA_FROSTBITE
     elif any(k in lower for k in ("shelter", "आश्रय", "rations", "fuel")):
         etype = EmergencyType.SHELTER_SUPPLY_SHORTAGE
@@ -582,9 +657,9 @@ def extract_voice_signals(
         etype = EmergencyType.STRANDED_TRAVELLERS
 
     # Classify severity conservatively
-    if any(k in lower for k in ("urgent", "sos", "unconscious", "behos", "critical", "buried", "deteriorating", "तबीयत खराब")):
+    if any(k in lower for k in ("urgent", "urgently", "तुरंत", "sos", "unconscious", "behos", "critical", "buried", "deteriorating", "तबीयत खराब")):
         severity = Severity.CRITICAL
-    elif any(k in lower for k in ("heavy", "freezing", "stranded", "फंस", "phas", "patient", "medical", "road block", "blocked")):
+    elif any(k in lower for k in ("heavy", "freezing", "stranded", "trapped", "फंस", "phas", "patient", "medical", "चिकित्सा", "road block", "blocked")):
         severity = Severity.HIGH
     else:
         severity = Severity.MEDIUM
@@ -594,8 +669,26 @@ def extract_voice_signals(
         missing_info.append("people_affected")
 
     rec_kind = _infer_resource_kind(etype, combined, severity)
-    if etype == EmergencyType.HYPOTHERMIA_FROSTBITE and "medical" in lower:
+    if etype == EmergencyType.HYPOTHERMIA_FROSTBITE and ("medical" in lower or "चिकित्सा" in lower):
         rec_kind = ResourceKind.AMBULANCE
+
+    # Extract requested assistance conservatively without inventing details
+    assistance_hits: List[str] = []
+    if any(k in lower for k in ("helicopter", "हेलीकॉप्टर", "chopper")):
+        assistance_hits.append("Helicopter evacuation")
+    if any(k in lower for k in ("ambulance", "एंबुलेंस")):
+        assistance_hits.append("Ambulance")
+    if any(k in lower for k in ("medical", "चिकित्सा", "doctor", "patient", "तबीयत", "treatment", "first aid")):
+        assistance_hits.append("Medical assistance")
+    if any(k in lower for k in ("snow-clearing", "snow clearing", "jcb", "स्नो टीम", "clear")):
+        assistance_hits.append("Snow-clearing team")
+    if any(k in lower for k in ("generator", "जनरेटर", "bijli", "power")):
+        assistance_hits.append("Mobile generator")
+    if any(k in lower for k in ("shelter", "आश्रय", "rations", "fuel", "khana")):
+        assistance_hits.append("Shelter supplies")
+    if not assistance_hits and any(k in lower for k in ("rescue", "help", "madad", "मदद", "bachao")):
+        assistance_hits.append("Emergency rescue assistance")
+    requested_assistance = ", ".join(assistance_hits) if assistance_hits else "Unknown"
 
     return VoiceExtractionResult(
         village_id=village_id,
@@ -604,7 +697,9 @@ def extract_voice_signals(
         severity=severity.value,
         people_affected=people_affected,
         medical_or_environmental_risks=risks,
+        injuries_or_immediate_risks=list(risks),
         road_or_weather_concerns=road_weather,
+        requested_assistance=requested_assistance,
         missing_info=missing_info,
         recommended_resource_kind=rec_kind.value,
         protocol_topic=_infer_protocol_topic(etype),
@@ -715,7 +810,12 @@ def process_voice_intake(
             severity=llm_interp.severity,
             people_affected=llm_interp.people_affected,
             medical_or_environmental_risks=llm_interp.medical_or_environmental_risks,
+            injuries_or_immediate_risks=(
+                llm_interp.injuries_or_immediate_risks
+                or llm_interp.medical_or_environmental_risks
+            ),
             road_or_weather_concerns=llm_interp.road_or_weather_concerns,
+            requested_assistance=llm_interp.requested_assistance,
             missing_info=llm_interp.missing_info,
             recommended_resource_kind=llm_interp.recommended_resource_kind,
             protocol_topic=llm_interp.protocol_topic,
@@ -783,8 +883,20 @@ def process_voice_intake(
                 acting_role=ActingRole.DISPATCH_AGENT,
             )
     else:
-        # Missing location: do NOT invent a village. Persist incident with Unknown location,
+        # Missing or ambiguous location: do NOT invent a village. Persist incident with Unknown location,
         # evaluate Cedar ShareLocation guardrail, and escalate to human review.
+        loc_check = resolve_canonical_location(
+            f"{req.original_transcript} {translation.english_translation or ''}".strip(),
+            village_hint=req.village_hint,
+        )
+        review_reason = (
+            f"{loc_check.reason} Human dispatcher verification required before dispatching resources."
+            if loc_check.uncertain
+            else (
+                "Caller did not specify a recognized district village (missing_info: location). "
+                "Human dispatcher verification required before dispatching resources."
+            )
+        )
         record: Dict[str, Any] = {
             "id": incident_id,
             "source_message_id": msg_id,
@@ -804,10 +916,7 @@ def process_voice_intake(
             "language": detection.detected_language,
             "status": "human_review",
             "needs_human_review": True,
-            "review_reason": (
-                "Caller did not specify a recognized district village (missing_info: location). "
-                "Human dispatcher verification required before dispatching resources."
-            ),
+            "review_reason": review_reason,
             "created_at": _now_iso(),
             "is_simulation": True,
         }
@@ -845,13 +954,21 @@ def process_voice_intake(
         "translation_note": translation.note,
         "language_confidence": detection.confidence,
         "language_uncertain": detection.uncertain,
+        "whisper_language": req.whisper_language,
+        "whisper_confidence": req.whisper_confidence,
+        "caller_verified": req.caller_verified,
+        "verification_status": (
+            "verified_by_caller" if req.caller_verified else "awaiting_caller_confirmation"
+        ),
         "intake_channel": req.channel,
         "capture_method": req.capture_method,
         "session_id": req.session_id,
         "call_started_at": req.call_started_at or _now_iso(),
         "call_duration_sec": req.call_duration_sec,
         "medical_or_environmental_risks": extraction.medical_or_environmental_risks,
+        "injuries_or_immediate_risks": extraction.injuries_or_immediate_risks,
         "road_or_weather_concerns": extraction.road_or_weather_concerns,
+        "requested_assistance": extraction.requested_assistance,
         "missing_info": extraction.missing_info,
         "llm_provider": llm_result.provider_used,
         "llm_model": llm_result.model_used,
@@ -966,4 +1083,166 @@ def process_voice_intake(
         "protocol": protocol,
         "pipeline_stages": stages,
         "dispatch_outcome": dispatch_outcome,
+    }
+
+
+def translate_and_extract_transcript(req: TranslateRequest) -> Dict[str, Any]:
+    """Translate transcript to English via Ollama (primary) and extract structured fields.
+
+    Falls back transparently to the local deterministic lexicon only when Ollama
+    (and Gemini if configured) are unreachable or fail. Performs NO dispatch or writes.
+    """
+    llm_result = interpret_transcript_with_llm(
+        req.text,
+        selected_language=req.selected_language,
+        village_hint=req.village_hint,
+        provider=req.provider,
+        model=req.model,
+    )
+    llm_interp = llm_result.interpretation if llm_result.success else None
+
+    if llm_interp is not None:
+        detected_lang = (
+            req.selected_language
+            if req.selected_language in SUPPORTED_LANGUAGES
+            else llm_interp.detected_language
+        )
+        detection = LanguageDetectionResult(
+            detected_language=detected_lang,
+            confidence=llm_interp.language_confidence,
+            uncertain=llm_interp.language_uncertain,
+            reason=f"Interpreted by {llm_result.provider_used} ({llm_result.model_used}).",
+            provider=f"{llm_result.provider_used}:{llm_result.model_used}",
+        )
+        eng_text = llm_interp.english_translation or req.text.strip()
+        translation = TranslationResult(
+            original_text=req.text,
+            english_translation=eng_text,
+            source_language=detected_lang,
+            status="not_needed" if detected_lang == "en" else "translated",
+            provider=f"{llm_result.provider_used}:{llm_result.model_used}",
+            note=(
+                llm_interp.interpretation_notes
+                or f"Translated and extracted by {llm_result.provider_used} ({llm_result.model_used})."
+            ),
+        )
+        extraction = VoiceExtractionResult(
+            village_id=llm_interp.village_id,
+            village=llm_interp.village,
+            emergency_type=llm_interp.emergency_type,
+            severity=llm_interp.severity,
+            people_affected=llm_interp.people_affected,
+            medical_or_environmental_risks=llm_interp.medical_or_environmental_risks,
+            injuries_or_immediate_risks=(
+                llm_interp.injuries_or_immediate_risks
+                or llm_interp.medical_or_environmental_risks
+            ),
+            road_or_weather_concerns=llm_interp.road_or_weather_concerns,
+            requested_assistance=llm_interp.requested_assistance,
+            missing_info=llm_interp.missing_info,
+            recommended_resource_kind=llm_interp.recommended_resource_kind,
+            protocol_topic=llm_interp.protocol_topic,
+        )
+        summary = llm_interp.summary
+    else:
+        detection = detect_language(req.text, req.selected_language)
+        source_lang = (
+            detection.detected_language
+            if detection.detected_language != "uncertain"
+            else "uncertain"
+        )
+        translation = translate_to_english(req.text, source_lang)
+        if llm_result.fallback_used and llm_result.error_note:
+            translation = translation.model_copy(
+                update={
+                    "note": f"{llm_result.error_note} {translation.note or ''}".strip()
+                }
+            )
+        extraction = extract_voice_signals(
+            req.text,
+            translation.english_translation,
+            village_hint=req.village_hint,
+        )
+        summary = None
+
+    return {
+        "is_simulation": True,
+        "language_detection": detection.model_dump(),
+        "translation": translation.model_dump(),
+        "extraction": extraction.model_dump(),
+        "interpreter": {
+            "requested_provider": llm_result.provider_requested,
+            "provider_used": llm_result.provider_used,
+            "model_used": llm_result.model_used,
+            "fallback_used": llm_result.fallback_used,
+            "note": llm_result.error_note or (llm_interp.interpretation_notes if llm_interp else None),
+            "summary": summary,
+        },
+    }
+
+
+def verify_voice_incident(req: VoiceVerifyRequest, store: StoreType) -> Dict[str, Any]:
+    """Record caller confirmation of extracted location & critical details on an incident."""
+    incident = store.get_item("Incidents", req.incident_id)
+    if incident is None:
+        raise KeyError(f"Incident '{req.incident_id}' not found.")
+
+    updates: Dict[str, Any] = {
+        "caller_verified": True,
+        "verification_status": "verified_by_caller",
+        "verified_at": _now_iso(),
+    }
+    if req.location_consent is not None:
+        updates["location_consent"] = req.location_consent
+    if req.confirmed_people_affected is not None:
+        updates["people_affected"] = req.confirmed_people_affected
+        updates["people_affected_unknown"] = False
+
+    if req.confirmed_village:
+        hint_lower = req.confirmed_village.strip().lower()
+        matched = next(
+            (
+                v
+                for v in build_villages()
+                if v.name.lower() == hint_lower or v.id.lower() == hint_lower
+            ),
+            None,
+        )
+        if matched is not None:
+            updates["village_id"] = matched.id
+            updates["village"] = matched.name
+            existing_missing = [
+                m for m in (incident.get("missing_info") or []) if m != "location"
+            ]
+            updates["missing_info"] = existing_missing
+
+    if req.notes:
+        updates["caller_verification_notes"] = req.notes
+
+    updated = store.update_item("Incidents", req.incident_id, updates=updates)
+    audit_id = f"AUD-{uuid.uuid4().hex[:12].upper()}"
+    store.put_item(
+        "AuditLog",
+        {
+            "id": audit_id,
+            "time": _now_iso(),
+            "agent": "CallerVerification",
+            "action": "CALLER_DETAILS_CONFIRMED",
+            "cedar_result": "N/A",
+            "policy_id": None,
+            "deciding_policies": [],
+            "incident_id": req.incident_id,
+            "resource_id": str(updated.get("assigned_resource") or "UNASSIGNED"),
+            "reason": (
+                f"Caller confirmed extracted details (village={updated.get('village')}, "
+                f"severity={updated.get('severity')}, people={updated.get('people_affected')})."
+            ),
+            "is_simulation": True,
+        },
+    )
+    return {
+        "is_simulation": True,
+        "verified": True,
+        "audit_id": audit_id,
+        "incident": updated,
     }
