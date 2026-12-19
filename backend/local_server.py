@@ -14,7 +14,6 @@ from typing import Any, Dict, Optional
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
 
 from backend.generate_data import DEFAULT_DATA_DIR
 from backend.handlers import (
@@ -26,15 +25,7 @@ from backend.handlers import (
     resources_handler,
     surge_handler,
 )
-from backend.model_provider import LiveBedrockDisabledError
 from backend.operations import forecast_supply, get_protocol, list_protocols
-from backend.voice_intake import (
-    TranslateRequest,
-    VoiceIntakeRequest,
-    detect_language,
-    process_voice_intake,
-    translate_to_english,
-)
 
 app = FastAPI(
     title="Vigilance Local Control-Room API",
@@ -154,45 +145,6 @@ def get_all_protocols() -> Dict[str, Any]:
 def get_single_protocol(topic: str) -> Dict[str, Any]:
     store = get_store()
     return get_protocol(topic, store=store)
-
-
-@app.post("/translate")
-async def post_translate(request: Request) -> JSONResponse:
-    try:
-        raw = await _raw_body_str(request)
-        req = TranslateRequest.model_validate_json(raw)
-    except (ValidationError, ValueError) as exc:
-        return JSONResponse(status_code=400, content={"error": "Invalid translation request", "details": str(exc)})
-
-    detection = detect_language(req.text, req.selected_language)
-    source_lang = (
-        detection.detected_language if detection.detected_language != "uncertain" else "uncertain"
-    )
-    translation = translate_to_english(req.text, source_lang)
-    return JSONResponse(
-        status_code=200,
-        content={
-            "is_simulation": True,
-            "language_detection": detection.model_dump(),
-            "translation": translation.model_dump(),
-        },
-    )
-
-
-@app.post("/voice-intake")
-async def post_voice_intake(request: Request) -> JSONResponse:
-    try:
-        raw = await _raw_body_str(request)
-        req = VoiceIntakeRequest.model_validate_json(raw)
-    except (ValidationError, ValueError) as exc:
-        return JSONResponse(status_code=400, content={"error": "Invalid voice intake request", "details": str(exc)})
-
-    try:
-        result = process_voice_intake(req, get_store())
-    except LiveBedrockDisabledError as exc:
-        return JSONResponse(status_code=503, content={"error": "Live Bedrock disabled", "details": str(exc)})
-
-    return JSONResponse(status_code=200, content=result)
 
 
 if __name__ == "__main__":

@@ -21,15 +21,13 @@ function formatLanguage(lang: string): string {
 }
 
 function formatCondition(etype: string): string {
-  if (!etype) return "Unknown";
-  const cleaned = etype.replace(/_/g, " ");
-  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  const clean = (etype || "unknown").replace(/_/g, " ");
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
 }
 
-function formatStatusLabel(status: string): string {
-  if (!status) return "Unknown";
-  const cleaned = status.replace(/_/g, " ");
-  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+function formatStatus(status: string): string {
+  const clean = (status || "open").replace(/_/g, " ");
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
 }
 
 function explainProtocolApplicability(
@@ -37,12 +35,12 @@ function explainProtocolApplicability(
   protocol: ProtocolNote | null
 ): string {
   if (incident.decision_basis) {
-    return `${incident.decision_basis} (matched topic "${incident.protocol_topic}" for ${formatCondition(incident.emergency_type).toLowerCase()} at ${incident.severity} severity).`;
+    return `${incident.decision_basis} (matched topic "${incident.protocol_topic}" for ${formatCondition(incident.emergency_type)} at ${incident.severity} severity).`;
   }
   if (protocol?.found && protocol.title) {
-    return `Matched project protocol "${protocol.title}" via topic "${incident.protocol_topic}" for ${formatCondition(incident.emergency_type).toLowerCase()}.`;
+    return `Matched project protocol "${protocol.title}" via topic "${incident.protocol_topic}" for ${formatCondition(incident.emergency_type)}.`;
   }
-  return `Matched topic "${incident.protocol_topic}" for ${formatCondition(incident.emergency_type).toLowerCase()}.`;
+  return `Matched topic "${incident.protocol_topic}" for ${formatCondition(incident.emergency_type)}.`;
 }
 
 export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
@@ -62,21 +60,21 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
-  const uniqueVillages = useMemo(
-    () =>
-      Array.from(new Set(incidents.map((i) => i.village).filter(Boolean))).sort((a, b) =>
-        a.localeCompare(b)
-      ),
-    [incidents]
-  );
+  const uniqueVillages = useMemo(() => {
+    const names = new Set<string>();
+    for (const inc of incidents) {
+      if (inc.village) names.add(inc.village);
+    }
+    return Array.from(names).sort((a, b) => a.localeCompare(b));
+  }, [incidents]);
 
-  const uniqueConditions = useMemo(
-    () =>
-      Array.from(new Set(incidents.map((i) => i.emergency_type).filter(Boolean))).sort((a, b) =>
-        a.localeCompare(b)
-      ),
-    [incidents]
-  );
+  const uniqueConditions = useMemo(() => {
+    const conditions = new Set<string>();
+    for (const inc of incidents) {
+      if (inc.emergency_type) conditions.add(inc.emergency_type);
+    }
+    return Array.from(conditions).sort((a, b) => a.localeCompare(b));
+  }, [incidents]);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -132,16 +130,16 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
 
   return (
     <section className="panel" aria-label="Incidents and Protocol Explanations">
-      <div className="panel-header">
+      <div className="panel-header incidents-header">
         <div>
           <h2>Incident Queue & Protocol Explanations</h2>
           <p className="panel-subtitle" data-testid="incident-count-summary">
             Showing {filtered.length} of {incidents.length} incidents
-            {selectedVillageId ? ` in village ${selectedVillageId}` : ""}
+            {selectedVillageId ? ` (village ${selectedVillageId})` : ""}
           </p>
         </div>
 
-        <div className="filter-bar" aria-label="Incident Queue Filters">
+        <div className="filter-bar" aria-label="Incident Filters">
           <input
             type="search"
             aria-label="Search incidents"
@@ -157,10 +155,10 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
             onChange={(e) => setVillageFilter(e.target.value)}
             className="select-sm"
           >
-            <option value="ALL">All Villages</option>
-            {uniqueVillages.map((village) => (
-              <option key={village} value={village}>
-                {village}
+            <option value="ALL">Show All Villages</option>
+            {uniqueVillages.map((villageName) => (
+              <option key={villageName} value={villageName}>
+                {villageName}
               </option>
             ))}
           </select>
@@ -193,7 +191,7 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
           </select>
 
           <select
-            aria-label="Filter by Status"
+            aria-label="Filter incidents by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="select-sm"
@@ -214,19 +212,19 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
       </div>
 
       <div className="incidents-split">
-        <div className="incident-queue-wrap" aria-label="Incident Queue">
+        <div className="incident-queue-wrap" role="region" aria-label="Incident Queue">
           {isLoading && incidents.length === 0 ? (
-            <p className="muted">Loading incidents from backend...</p>
+            <p className="muted queue-empty-state">Loading incidents from backend...</p>
           ) : incidents.length === 0 ? (
-            <p className="muted">
+            <p className="muted queue-empty-state">
               No incidents recorded yet. Run <strong>Simulate Surge (REPLAY)</strong> from the
               header to process the 50 synthetic distress messages.
             </p>
           ) : filtered.length === 0 ? (
-            <div className="empty-filter-state">
-              <p className="muted">No incidents match the current search or filter criteria.</p>
-              <button type="button" className="btn btn-secondary btn-xs" onClick={resetFilters}>
-                Clear All Filters
+            <div className="queue-empty-state">
+              <p className="muted">No incidents match the current search and dropdown filters.</p>
+              <button type="button" className="btn btn-xs" onClick={resetFilters}>
+                Clear Filters
               </button>
             </div>
           ) : (
@@ -260,14 +258,20 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
                           }
                         }}
                       >
-                        <td className="mono incident-id-cell">
-                          <strong>{inc.id}</strong>
+                        <td>
+                          <strong className="mono incident-id-cell">{inc.id}</strong>
+                          <div className="muted-sm">{formatLanguage(inc.language)}</div>
                         </td>
                         <td>
                           <div>{inc.village}</div>
-                          <small className="muted-sm">{formatLanguage(inc.language)}</small>
+                          <small className="muted-sm">{inc.village_id}</small>
                         </td>
-                        <td>{formatCondition(inc.emergency_type)}</td>
+                        <td>
+                          <div>{formatCondition(inc.emergency_type)}</div>
+                          {inc.assigned_resource && (
+                            <small className="mono-sm text-ok">{inc.assigned_resource}</small>
+                          )}
+                        </td>
                         <td>
                           <span className={`badge sev-${inc.severity.toLowerCase()}`}>
                             {inc.severity}
@@ -276,11 +280,8 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
                         <td className="mono-sm">{inc.people_affected}</td>
                         <td>
                           <span className={`status-tag status-${inc.status}`}>
-                            {formatStatusLabel(inc.status)}
+                            {formatStatus(inc.status)}
                           </span>
-                          {inc.assigned_resource && (
-                            <div className="mono-sm muted-sm">{inc.assigned_resource}</div>
-                          )}
                         </td>
                         <td>
                           <button
@@ -289,6 +290,7 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
                             aria-expanded={isExpanded}
                             onClick={(e) => {
                               e.stopPropagation();
+                              onSelectIncident(inc);
                               toggleExpanded(inc.id);
                             }}
                           >
@@ -296,33 +298,26 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
                           </button>
                         </td>
                       </tr>
-
                       {isExpanded && (
-                        <tr className="incident-expanded-row">
+                        <tr className={`incident-expand-row ${isSelected ? "selected" : ""}`}>
                           <td colSpan={7}>
                             <div className="incident-expanded-body">
                               <div>
-                                <strong>Original Message ({formatLanguage(inc.language)}):</strong>{" "}
+                                <strong>Message ({formatLanguage(inc.language)}):</strong>{" "}
                                 {inc.source_message}
                               </div>
                               <div>
-                                <strong>Summary:</strong> {inc.summary}
-                              </div>
-                              <div>
-                                <strong>Assigned Resource:</strong>{" "}
-                                <span className="mono-sm">
-                                  {inc.assigned_resource ?? "Unassigned"}
-                                </span>{" "}
-                                • <strong>Protocol Topic:</strong>{" "}
+                                <strong>Summary:</strong> {inc.summary} •{" "}
+                                <strong>Protocol:</strong>{" "}
                                 <span className="mono-sm">{inc.protocol_topic}</span>
-                                {inc.decision_basis ? ` • ${inc.decision_basis}` : ""}
+                                {inc.assigned_resource ? (
+                                  <>
+                                    {" "}
+                                    • <strong>Assigned:</strong>{" "}
+                                    <span className="mono-sm">{inc.assigned_resource}</span>
+                                  </>
+                                ) : null}
                               </div>
-                              {inc.estimated_flight_time_min != null && (
-                                <div>
-                                  <strong>Estimated Flight Time:</strong>{" "}
-                                  {inc.estimated_flight_time_min} min
-                                </div>
-                              )}
                               {inc.review_reason && (
                                 <div className="text-danger">
                                   <strong>Review / Block Reason:</strong> {inc.review_reason}
@@ -503,8 +498,8 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
             </>
           ) : (
             <p className="muted">
-              Select an incident row from the queue to inspect extracted incident details, matching
-              demo protocol guidance, and actual Cedar authorization decisions.
+              Select an incident row from the queue to inspect extracted incident details,
+              matching demo protocol guidance, and actual Cedar authorization decisions.
             </p>
           )}
         </aside>

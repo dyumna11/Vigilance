@@ -546,12 +546,11 @@ body {
 
 .incidents-split {
   display: grid;
-  grid-template-columns: 1.35fr 1fr;
+  grid-template-columns: 1.25fr 1fr;
   gap: 14px;
-  align-items: start;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 960px) {
   .incidents-split {
     grid-template-columns: 1fr;
   }
@@ -1158,6 +1157,11 @@ body {
 }
 
 /* Page 2: Incidents & Protocol Explanations */
+.incidents-header {
+  flex-direction: column;
+  align-items: stretch;
+}
+
 .filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1172,25 +1176,35 @@ body {
   border-radius: 6px;
   padding: 5px 10px;
   font-size: 0.8rem;
-  min-width: 220px;
+  min-width: 230px;
+  flex: 1 1 230px;
+  max-width: 340px;
 }
 
 .incident-queue-wrap {
-  max-height: 620px;
-  overflow: auto;
+  background: #0d1623;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #0d1623;
+  max-height: 640px;
+  overflow: auto;
+}
+
+.queue-empty-state {
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .incident-queue-table th {
   background: #121c2b;
-  z-index: 1;
+  z-index: 2;
+  white-space: nowrap;
 }
 
 .incident-table-row {
   cursor: pointer;
-  transition: background 0.12s ease;
 }
 
 .incident-table-row:hover {
@@ -1202,76 +1216,20 @@ body {
   box-shadow: inset 3px 0 0 var(--cyan);
 }
 
+.incident-expand-row.selected td {
+  background: rgba(56, 189, 248, 0.08);
+}
+
 .incident-id-cell {
-  white-space: nowrap;
   color: #e0f2fe;
-}
-
-.incident-expanded-row td {
-  padding: 0;
-  background: #0a111b;
-}
-
-.empty-filter-state {
-  padding: 18px;
-  text-align: center;
-}
-
-.incident-list {
-  display: block;
-  max-height: 620px;
-  overflow-y: auto;
-}
-
-.incident-card-item {
-  flex-shrink: 0;
-  margin-bottom: 7px;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.incident-card-item.selected {
-  border-color: var(--cyan);
-  background: #1a2b42;
-}
-
-.incident-row-btn {
-  display: block;
-  width: 100%;
-  text-align: left;
-  background: transparent;
-  border: 0;
-  padding: 10px 12px 6px;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.incident-msg-preview {
-  margin: 4px 0 6px;
-  font-size: 0.84rem;
-  color: var(--text);
-}
-
-.lang-pill {
-  font-size: 0.72rem;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(56, 189, 248, 0.14);
-  color: #7dd3fc;
-}
-
-.incident-expand-bar {
-  padding: 0 12px 6px;
-  display: flex;
-  justify-content: flex-end;
+  white-space: nowrap;
 }
 
 .incident-expanded-body {
-  padding: 8px 12px 10px;
-  border-top: 1px solid var(--border);
-  background: #0d1623;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #0b121c;
   font-size: 0.8rem;
   display: flex;
   flex-direction: column;

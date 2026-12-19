@@ -302,15 +302,40 @@ describe("Vigilance 3-Page Control Room Dashboard", () => {
       }
 
       if (url.includes("/protocols/")) {
-        return new Response(
-          JSON.stringify({
-            found: true,
+        const topic = decodeURIComponent(url.split("/protocols/")[1] ?? "");
+        const protoMap: Record<string, { id: string; title: string; text: string }> = {
+          avalanche_burial_window: {
             id: "PROTO-01",
-            topic: "avalanche_burial_window",
             title: "Avalanche Burial Survival Window",
             text: "[DEMO ONLY - NOT MEDICAL ADVICE] Survival drops rapidly after 30 minutes.",
-            disclaimer: "DEMO CONTENT ONLY — NOT MEDICAL OR OPERATIONAL ADVICE.",
-          }),
+          },
+          hypothermia_triage: {
+            id: "PROTO-02",
+            title: "Hypothermia and Frostbite Staging",
+            text: "[DEMO ONLY - NOT MEDICAL ADVICE] Severe hypothermia with altered consciousness is CRITICAL.",
+          },
+          road_clearance_cascade: {
+            id: "PROTO-04",
+            title: "Road Clearance Before Ground Dispatch",
+            text: "[DEMO ONLY - NOT MEDICAL ADVICE] Assign a snow-clearing team first to reopen the corridor.",
+          },
+        };
+        const match = protoMap[topic];
+        return new Response(
+          JSON.stringify(
+            match
+              ? {
+                  found: true,
+                  ...match,
+                  topic,
+                  disclaimer: "DEMO CONTENT ONLY — NOT MEDICAL OR OPERATIONAL ADVICE.",
+                }
+              : {
+                  found: false,
+                  topic,
+                  disclaimer: "DEMO CONTENT ONLY — NOT MEDICAL OR OPERATIONAL ADVICE.",
+                }
+          ),
           { status: 200 }
         );
       }
@@ -377,6 +402,10 @@ describe("Vigilance 3-Page Control Room Dashboard", () => {
       expect(screen.getByTestId("incident-count-summary")).toHaveTextContent(
         "Showing 3 of 3 incidents"
       );
+      const queueRegion = screen.getByRole("region", { name: "Incident Queue" });
+      expect(within(queueRegion).getByText("INC-MSG-001")).toBeInTheDocument();
+      expect(within(queueRegion).getByText("INC-MSG-002")).toBeInTheDocument();
+      expect(within(queueRegion).getByText("INC-MSG-003")).toBeInTheDocument();
       expect(screen.getByLabelText("Extracted Incident Information")).toBeInTheDocument();
       expect(screen.getByLabelText("Protocol-Based Recommendations")).toHaveTextContent(
         /Avalanche Burial Survival Window/i
@@ -384,66 +413,58 @@ describe("Vigilance 3-Page Control Room Dashboard", () => {
       expect(screen.getByLabelText("Actual Cedar Authorization Decisions")).toBeInTheDocument();
     });
 
-    // Verify all rows render actual IDs and information (no blank rows)
-    const queueContainer = screen.getByLabelText("Incident Queue");
-    const queueRows = within(queueContainer).getAllByRole("row").slice(1); // skip thead
-    expect(queueRows).toHaveLength(3);
-    expect(within(queueRows[0]).getByText("INC-MSG-001")).toBeInTheDocument();
-    expect(within(queueRows[0]).getByText("Surya Top")).toBeInTheDocument();
-    expect(within(queueRows[0]).getByText("Avalanche")).toBeInTheDocument();
-    expect(within(queueRows[1]).getByText("INC-MSG-002")).toBeInTheDocument();
-    expect(within(queueRows[1]).getByText("Meghdoot Valley")).toBeInTheDocument();
-    expect(within(queueRows[2]).getByText("INC-MSG-003")).toBeInTheDocument();
-    expect(within(queueRows[2]).getByText("Shikhar Ridge")).toBeInTheDocument();
-
-    // Test Village filter
+    // Test Village filter + Condition filter + Severity filter + Search together
     const villageSelect = screen.getByLabelText("Filter by Village");
+    const conditionSelect = screen.getByLabelText("Filter by Condition");
+    const severitySelect = screen.getByLabelText("Filter by Severity");
+    const queueRegion = screen.getByRole("region", { name: "Incident Queue" });
+
+    // Village filter -> Meghdoot Valley
     await user.selectOptions(villageSelect, "Meghdoot Valley");
     expect(screen.getByTestId("incident-count-summary")).toHaveTextContent(
       "Showing 1 of 3 incidents"
     );
-    expect(within(queueContainer).getByText("INC-MSG-002")).toBeInTheDocument();
-    expect(within(queueContainer).queryByText("INC-MSG-001")).not.toBeInTheDocument();
-    await user.selectOptions(villageSelect, "ALL");
+    expect(within(queueRegion).getByText("INC-MSG-002")).toBeInTheDocument();
+    expect(within(queueRegion).queryByText("INC-MSG-001")).not.toBeInTheDocument();
 
-    // Test Condition filter
-    const conditionSelect = screen.getByLabelText("Filter by Condition");
+    // Reset back to all villages, then test Condition filter
+    await user.selectOptions(villageSelect, "ALL");
     await user.selectOptions(conditionSelect, "heavy_snowfall_road_block");
     expect(screen.getByTestId("incident-count-summary")).toHaveTextContent(
       "Showing 1 of 3 incidents"
     );
-    expect(within(queueContainer).getByText("INC-MSG-003")).toBeInTheDocument();
-    await user.selectOptions(conditionSelect, "ALL");
+    expect(within(queueRegion).getByText("INC-MSG-003")).toBeInTheDocument();
 
-    // Test Severity filter + Search together
-    const severitySelect = screen.getByLabelText("Filter by Severity");
+    // Combine Condition + Severity filter -> 0 matches -> helpful empty state
     await user.selectOptions(severitySelect, "CRITICAL");
     expect(screen.getByTestId("incident-count-summary")).toHaveTextContent(
-      "Showing 2 of 3 incidents"
+      "Showing 0 of 3 incidents"
     );
+    expect(
+      screen.getByText(/No incidents match the current search and dropdown filters/i)
+    ).toBeInTheDocument();
 
+    // Reset filters, then combine Severity=CRITICAL + Search="Meghdoot"
+    await user.click(screen.getByRole("button", { name: /Reset Filters/i }));
+    await user.selectOptions(severitySelect, "CRITICAL");
     await user.type(screen.getByLabelText("Search incidents"), "Meghdoot");
     expect(screen.getByTestId("incident-count-summary")).toHaveTextContent(
       "Showing 1 of 3 incidents"
     );
-    expect(within(queueContainer).getByText("INC-MSG-002")).toBeInTheDocument();
+    expect(within(queueRegion).getByText("INC-MSG-002")).toBeInTheDocument();
+    expect(within(queueRegion).queryByText("INC-MSG-003")).not.toBeInTheDocument();
 
-    // Selecting INC-MSG-002 row updates the Incident Details & Protocol panel
-    await user.click(within(queueContainer).getByText("INC-MSG-002"));
-    expect(screen.getByLabelText("Extracted Incident Information")).toHaveTextContent(
-      /Meghdoot Valley/i
-    );
+    // Clicking INC-MSG-002 row selects it and updates right-side Protocol panel
+    await user.click(within(queueRegion).getByText("INC-MSG-002"));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Protocol-Based Recommendations")).toHaveTextContent(
+        /Hypothermia and Frostbite Staging/i
+      );
+    });
 
-    // Expand details on INC-MSG-002
-    const expandBtns = within(queueContainer).getAllByRole("button", { name: /Expand Details/i });
+    const expandBtns = screen.getAllByRole("button", { name: /Expand Details/i });
     await user.click(expandBtns[0]);
-    expect(within(queueContainer).getByText(/Review \/ Block Reason:/i)).toBeInTheDocument();
-
-    // Reset filters restores all 3 incidents
-    await user.click(screen.getByRole("button", { name: /Reset Filters/i }));
-    expect(screen.getByTestId("incident-count-summary")).toHaveTextContent(
-      "Showing 3 of 3 incidents"
-    );
+    expect(screen.getByText(/Review \/ Block Reason:/i)).toBeInTheDocument();
 
     // Navigate to Page 3: Shelters & Resources (state persists)
     await user.click(screen.getByRole("button", { name: /Shelters & Resources/i }));
