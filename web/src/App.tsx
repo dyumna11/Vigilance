@@ -9,12 +9,10 @@ import {
   submitSupervisorApproval,
   triggerSurge,
 } from "./api/client";
-import { AuditLogPanel } from "./components/AuditLogPanel";
-import { IncidentsPanel } from "./components/IncidentsPanel";
-import { ResourcesAndSheltersPanel } from "./components/ResourcesAndSheltersPanel";
-import { RoadGraphSvg } from "./components/RoadGraphSvg";
 import { SimulationBanner } from "./components/SimulationBanner";
-import { SupervisorApprovalPanel } from "./components/SupervisorApprovalPanel";
+import { HomePage } from "./pages/HomePage";
+import { IncidentsPage } from "./pages/IncidentsPage";
+import { SheltersResourcesPage } from "./pages/SheltersResourcesPage";
 import type {
   AuditEntry,
   DistrictGraph,
@@ -28,7 +26,11 @@ import type {
 
 export const POLL_INTERVAL_MS = 2000;
 
+export type DashboardPage = "home" | "incidents" | "resources";
+
 export const App: React.FC = () => {
+  const [activePage, setActivePage] = useState<DashboardPage>("home");
+
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
   const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([]);
@@ -39,6 +41,7 @@ export const App: React.FC = () => {
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
   const [selectedProtocol, setSelectedProtocol] = useState<ProtocolNote | null>(null);
 
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isSimulating, setIsSimulating] = useState(false);
   const [busyAssignmentId, setBusyAssignmentId] = useState<string | null>(null);
   const [pollingEnabled, setPollingEnabled] = useState(true);
@@ -78,6 +81,7 @@ export const App: React.FC = () => {
       setErrorBanner(err instanceof Error ? err.message : "Failed to refresh dashboard data.");
     } finally {
       isFetchingRef.current = false;
+      setIsInitialLoading(false);
     }
   }, []);
 
@@ -143,10 +147,13 @@ export const App: React.FC = () => {
     }
   };
 
-  const criticalCount = incidents.filter((i) => i.severity === "CRITICAL").length;
-  const assignedCount = incidents.filter((i) => i.status === "assigned").length;
+  const handleInspectIncident = (incident: Incident) => {
+    setSelectedIncidentId(incident.id);
+    setActivePage("incidents");
+  };
+
   const pendingCount = incidents.filter((i) => i.status === "pending_approval").length;
-  const reviewCount = incidents.filter((i) => i.status === "human_review").length;
+  const warningSheltersCount = shelters.filter((s) => s.forecast?.needs_resupply).length;
 
   return (
     <div className="app-shell">
@@ -160,86 +167,91 @@ export const App: React.FC = () => {
         onRefresh={() => void refreshDashboard()}
       />
 
+      <nav className="page-nav" aria-label="Dashboard Pages">
+        <button
+          type="button"
+          className={`nav-tab ${activePage === "home" ? "active" : ""}`}
+          aria-current={activePage === "home" ? "page" : undefined}
+          onClick={() => setActivePage("home")}
+        >
+          Home
+          {pendingCount > 0 && <span className="nav-badge nav-badge-amber">{pendingCount}</span>}
+        </button>
+
+        <button
+          type="button"
+          className={`nav-tab ${activePage === "incidents" ? "active" : ""}`}
+          aria-current={activePage === "incidents" ? "page" : undefined}
+          onClick={() => setActivePage("incidents")}
+        >
+          Incidents & Protocols
+          <span className="nav-badge">{incidents.length}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`nav-tab ${activePage === "resources" ? "active" : ""}`}
+          aria-current={activePage === "resources" ? "page" : undefined}
+          onClick={() => setActivePage("resources")}
+        >
+          Shelters & Resources
+          {warningSheltersCount > 0 && (
+            <span className="nav-badge nav-badge-danger">{warningSheltersCount} warn</span>
+          )}
+        </button>
+      </nav>
+
       {errorBanner && (
         <div className="error-banner" role="alert">
           <strong>API Connection Notice:</strong> {errorBanner}
         </div>
       )}
 
-      <section className="kpi-strip" aria-label="Control Room Summary">
-        <div className="kpi-card">
-          <span className="kpi-label">Active Incidents</span>
-          <strong className="kpi-value">{incidents.length}</strong>
-          <small>{criticalCount} CRITICAL</small>
-        </div>
-        <div className="kpi-card">
-          <span className="kpi-label">Dispatched</span>
-          <strong className="kpi-value text-ok">{assignedCount}</strong>
-          <small>Cedar + DynamoDB verified</small>
-        </div>
-        <div className="kpi-card">
-          <span className="kpi-label">Pending Approval</span>
-          <strong className="kpi-value text-amber">{pendingCount}</strong>
-          <small>Helicopter sign-off gate</small>
-        </div>
-        <div className="kpi-card">
-          <span className="kpi-label">Human Review</span>
-          <strong className="kpi-value text-danger">{reviewCount}</strong>
-          <small>Blocked / escalated after replans</small>
-        </div>
-        <div className="kpi-card">
-          <span className="kpi-label">Audit Events</span>
-          <strong className="kpi-value">{auditEntries.length}</strong>
-          <small>
-            {surgeSummary
-              ? `Last surge: ${surgeSummary.messages_processed} msgs (${surgeSummary.model_mode})`
-              : "REPLAY cache ready"}
-          </small>
-        </div>
-      </section>
-
-      <main className="dashboard-grid">
-        <div className="col-wide">
-          <RoadGraphSvg
-            graph={graph}
+      <main>
+        {activePage === "home" && (
+          <HomePage
             incidents={incidents}
             resources={resources}
+            auditEntries={auditEntries}
+            graph={graph}
             shelters={shelters}
             selectedVillageId={selectedVillageId}
+            busyAssignmentId={busyAssignmentId}
+            lastDecision={lastDecision}
+            surgeSummary={surgeSummary}
+            isLoading={isInitialLoading}
             onSelectVillage={(vid) =>
               setSelectedVillageId((prev) => (prev === vid ? null : vid))
             }
-          />
-        </div>
-
-        <div className="col-side">
-          <SupervisorApprovalPanel
-            incidents={incidents}
-            busyAssignmentId={busyAssignmentId}
-            lastDecision={lastDecision}
             onDecision={(aid, ok) => void handleApprovalDecision(aid, ok)}
-            onSelectIncident={(inc) => setSelectedIncidentId(inc.id)}
+            onInspectIncident={handleInspectIncident}
           />
-        </div>
+        )}
 
-        <div className="col-full">
-          <IncidentsPanel
+        {activePage === "incidents" && (
+          <IncidentsPage
             incidents={incidents}
+            auditEntries={auditEntries}
             selectedIncident={selectedIncident}
             selectedProtocol={selectedProtocol}
-            selectedVillageId={selectedVillageId}
+            selectedVillageId={null}
+            isLoading={isInitialLoading}
             onClearVillageFilter={() => setSelectedVillageId(null)}
             onSelectIncident={(inc) => setSelectedIncidentId(inc.id)}
           />
-        </div>
+        )}
 
-        <div className="col-half">
-          <ResourcesAndSheltersPanel resources={resources} shelters={shelters} />
-        </div>
-
-        <div className="col-half">
-          <AuditLogPanel entries={auditEntries} />
-        </div>
+        {activePage === "resources" && (
+          <SheltersResourcesPage
+            shelters={shelters}
+            resources={resources}
+            incidents={incidents}
+            auditEntries={auditEntries}
+            graph={graph}
+            isLoading={isInitialLoading}
+            onInspectIncident={handleInspectIncident}
+          />
+        )}
       </main>
     </div>
   );
