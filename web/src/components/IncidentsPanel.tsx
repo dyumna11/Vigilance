@@ -92,9 +92,11 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
         inc.emergency_type,
         formatCondition(inc.emergency_type),
         inc.source_message,
+        inc.english_translation ?? "",
         inc.summary,
         inc.assigned_resource ?? "",
         inc.language,
+        inc.session_id ?? "",
       ]
         .join(" ")
         .toLowerCase();
@@ -306,6 +308,14 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
                                 <strong>Message ({formatLanguage(inc.language)}):</strong>{" "}
                                 {inc.source_message}
                               </div>
+                              {inc.english_translation &&
+                                inc.english_translation !== inc.source_message && (
+                                  <div>
+                                    <strong>English Translation:</strong>{" "}
+                                    {inc.english_translation}
+                                    {inc.translation_status ? ` (${inc.translation_status})` : ""}
+                                  </div>
+                                )}
                               <div>
                                 <strong>Summary:</strong> {inc.summary} •{" "}
                                 <strong>Protocol:</strong>{" "}
@@ -364,12 +374,52 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
                   </div>
                   <div>
                     <dt>People Affected</dt>
-                    <dd>{selectedIncident.people_affected}</dd>
+                    <dd>
+                      {selectedIncident.people_affected_unknown
+                        ? "Unknown"
+                        : selectedIncident.people_affected}
+                    </dd>
                   </div>
                   <div>
                     <dt>Language</dt>
-                    <dd>{formatLanguage(selectedIncident.language)}</dd>
+                    <dd>
+                      {formatLanguage(selectedIncident.language)}
+                      {typeof selectedIncident.language_confidence === "number" && (
+                        <span className="mono-sm muted">
+                          {" "}
+                          ({Math.round(selectedIncident.language_confidence * 100)}%)
+                        </span>
+                      )}
+                      {selectedIncident.language_uncertain && (
+                        <span className="voice-uncertain-badge">Uncertain</span>
+                      )}
+                    </dd>
                   </div>
+                  {selectedIncident.priority_rank != null && (
+                    <div>
+                      <dt>Priority Rank</dt>
+                      <dd className="mono-sm">#{selectedIncident.priority_rank}</dd>
+                    </div>
+                  )}
+                  {selectedIncident.intake_channel && (
+                    <div>
+                      <dt>Intake Channel</dt>
+                      <dd className="mono-sm">
+                        {selectedIncident.intake_channel}
+                        {selectedIncident.session_id ? ` • ${selectedIncident.session_id}` : ""}
+                      </dd>
+                    </div>
+                  )}
+                  {selectedIncident.llm_provider && (
+                    <div>
+                      <dt>AI Interpreter</dt>
+                      <dd className="mono-sm">
+                        {selectedIncident.llm_provider}
+                        {selectedIncident.llm_model ? ` (${selectedIncident.llm_model})` : ""}
+                        {selectedIncident.llm_fallback_used ? " • fallback" : ""}
+                      </dd>
+                    </div>
+                  )}
                   <div>
                     <dt>Recommended Resource Type</dt>
                     <dd className="mono-sm">
@@ -391,6 +441,47 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
                   </span>
                   <p>{selectedIncident.source_message}</p>
                 </div>
+                {selectedIncident.english_translation && (
+                  <div className="distress-box distress-translation-box">
+                    <span className="distress-label">
+                      English Translation
+                      {selectedIncident.translation_status
+                        ? ` (${selectedIncident.translation_status})`
+                        : ""}
+                    </span>
+                    <p>{selectedIncident.english_translation}</p>
+                    {selectedIncident.translation_note && (
+                      <small className="muted-sm">{selectedIncident.translation_note}</small>
+                    )}
+                  </div>
+                )}
+                {(selectedIncident.medical_or_environmental_risks?.length ||
+                  selectedIncident.road_or_weather_concerns?.length ||
+                  selectedIncident.missing_info?.length) && (
+                  <div className="voice-incident-signals">
+                    {selectedIncident.medical_or_environmental_risks &&
+                      selectedIncident.medical_or_environmental_risks.length > 0 && (
+                        <div>
+                          <strong>Risks:</strong>{" "}
+                          {selectedIncident.medical_or_environmental_risks.join("; ")}
+                        </div>
+                      )}
+                    {selectedIncident.road_or_weather_concerns &&
+                      selectedIncident.road_or_weather_concerns.length > 0 && (
+                        <div>
+                          <strong>Road / Weather:</strong>{" "}
+                          {selectedIncident.road_or_weather_concerns.join("; ")}
+                        </div>
+                      )}
+                    {selectedIncident.missing_info &&
+                      selectedIncident.missing_info.length > 0 && (
+                        <div>
+                          <strong>Missing Info:</strong>{" "}
+                          {selectedIncident.missing_info.join(", ")}
+                        </div>
+                      )}
+                  </div>
+                )}
               </div>
 
               {/* 2. Protocol-Based Recommendations */}

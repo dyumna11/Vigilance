@@ -10,6 +10,7 @@ import {
   triggerSurge,
 } from "./api/client";
 import { SimulationBanner } from "./components/SimulationBanner";
+import { CallForHelpPage } from "./pages/CallForHelpPage";
 import { HomePage } from "./pages/HomePage";
 import { IncidentsPage } from "./pages/IncidentsPage";
 import { SheltersResourcesPage } from "./pages/SheltersResourcesPage";
@@ -22,11 +23,12 @@ import type {
   Resource,
   Shelter,
   SurgeResponse,
+  VoiceIntakeResponse,
 } from "./types";
 
 export const POLL_INTERVAL_MS = 2000;
 
-export type DashboardPage = "home" | "incidents" | "resources";
+export type DashboardPage = "home" | "incidents" | "resources" | "call";
 
 export const App: React.FC = () => {
   const [activePage, setActivePage] = useState<DashboardPage>("home");
@@ -152,6 +154,17 @@ export const App: React.FC = () => {
     setActivePage("incidents");
   };
 
+  const handleVoiceIncidentCreated = (response: VoiceIntakeResponse) => {
+    setSelectedIncidentId(response.incident_id);
+    void refreshDashboard();
+  };
+
+  const handleViewIncidentInControlRoom = (incidentId: string) => {
+    setSelectedIncidentId(incidentId);
+    setActivePage("incidents");
+    void refreshDashboard();
+  };
+
   const pendingCount = incidents.filter((i) => i.status === "pending_approval").length;
   const warningSheltersCount = shelters.filter((s) => s.forecast?.needs_resupply).length;
 
@@ -198,6 +211,15 @@ export const App: React.FC = () => {
           {warningSheltersCount > 0 && (
             <span className="nav-badge nav-badge-danger">{warningSheltersCount} warn</span>
           )}
+        </button>
+
+        <button
+          type="button"
+          className={`nav-tab nav-tab-call ${activePage === "call" ? "active" : ""}`}
+          aria-current={activePage === "call" ? "page" : undefined}
+          onClick={() => setActivePage("call")}
+        >
+          CALL FOR HELP
         </button>
       </nav>
 
@@ -250,6 +272,14 @@ export const App: React.FC = () => {
             graph={graph}
             isLoading={isInitialLoading}
             onInspectIncident={handleInspectIncident}
+          />
+        )}
+
+        {activePage === "call" && (
+          <CallForHelpPage
+            villages={graph?.villages ?? []}
+            onVoiceIncidentCreated={handleVoiceIncidentCreated}
+            onViewIncidentInControlRoom={handleViewIncidentInControlRoom}
           />
         )}
       </main>

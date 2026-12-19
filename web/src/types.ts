@@ -37,6 +37,28 @@ export interface Incident {
   review_reason?: string | null;
   approved_by?: string | null;
   is_simulation?: boolean;
+  // Optional voice intake metadata preserved separately from source_message
+  english_translation?: string | null;
+  translation_status?: string | null;
+  translation_note?: string | null;
+  language_confidence?: number | null;
+  language_uncertain?: boolean;
+  intake_channel?: string | null;
+  capture_method?: string | null;
+  session_id?: string | null;
+  call_started_at?: string | null;
+  call_duration_sec?: number | null;
+  medical_or_environmental_risks?: string[];
+  road_or_weather_concerns?: string[];
+  missing_info?: string[];
+  people_affected_unknown?: boolean;
+  priority_rank?: number | null;
+  caller_ref_masked?: string | null;
+  llm_provider?: string | null;
+  llm_model?: string | null;
+  llm_fallback_used?: boolean;
+  llm_note?: string | null;
+  llm_summary?: string | null;
 }
 
 export interface Resource {
@@ -191,4 +213,136 @@ export interface GuardDecision {
   deciding_policies: string[];
   reason: string;
   cedar_context?: Record<string, unknown>;
+}
+
+export type VoiceLanguageOption = "auto" | "hi" | "en" | "hinglish";
+
+export interface LanguageDetectionResult {
+  detected_language: "hi" | "en" | "hinglish" | "uncertain" | string;
+  confidence: number;
+  uncertain: boolean;
+  reason: string;
+  provider: string;
+}
+
+export interface TranslationResult {
+  original_text: string;
+  english_translation: string | null;
+  source_language: string;
+  status: "translated" | "not_needed" | "partial" | "unavailable" | "error" | string;
+  provider: string;
+  note?: string | null;
+}
+
+export interface TranslateResponse {
+  is_simulation: boolean;
+  language_detection: LanguageDetectionResult;
+  translation: TranslationResult;
+}
+
+export interface VoiceExtractionResult {
+  village_id: string;
+  village: string;
+  emergency_type: string;
+  severity: string;
+  people_affected: number | null;
+  medical_or_environmental_risks: string[];
+  road_or_weather_concerns: string[];
+  missing_info: string[];
+  recommended_resource_kind: string;
+  protocol_topic: string;
+}
+
+export type PipelineStageStatus =
+  | "waiting"
+  | "processing"
+  | "completed"
+  | "failed"
+  | "escalated";
+
+export interface PipelineStage {
+  step: number;
+  label: string;
+  status: PipelineStageStatus;
+}
+
+export interface RecommendedResourceSummary {
+  kind: string;
+  available_count: number;
+  total_count: number;
+  candidate_id: string | null;
+  availability_status: string;
+}
+
+export interface VoiceCedarDecisionSummary {
+  status: string;
+  policy_id?: string | null;
+  reason?: string | null;
+  audit_id?: string | null;
+}
+
+export type InterpreterProvider = "auto" | "ollama" | "gemini" | "local";
+
+export interface LlmStatusResponse {
+  recommended_provider: InterpreterProvider;
+  gemini: {
+    configured: boolean;
+    default_model: string;
+    env_var: string;
+  };
+  ollama: {
+    reachable: boolean;
+    base_url: string;
+    models: string[];
+    default_model: string | null;
+    error: string | null;
+  };
+  local: {
+    available: boolean;
+    description: string;
+  };
+}
+
+export interface InterpreterSummary {
+  requested_provider: string;
+  provider_used: string;
+  model_used: string | null;
+  fallback_used: boolean;
+  note: string | null;
+  summary: string | null;
+}
+
+export interface VoiceIntakePayload {
+  session_id: string;
+  channel?: string;
+  capture_method?: string;
+  original_transcript: string;
+  english_translation?: string | null;
+  selected_language?: VoiceLanguageOption;
+  call_duration_sec?: number;
+  call_started_at?: string;
+  location_consent?: boolean;
+  village_hint?: string | null;
+  caller_ref_masked?: string | null;
+  interpreter_provider?: InterpreterProvider;
+  interpreter_model?: string | null;
+}
+
+export interface VoiceIntakeResponse {
+  is_simulation: boolean;
+  model_mode: string;
+  interpreter?: InterpreterSummary;
+  incident_id: string;
+  incident: Incident;
+  language_detection: LanguageDetectionResult;
+  translation: TranslationResult;
+  extraction: VoiceExtractionResult;
+  priority_rank: number;
+  recommended_resource: RecommendedResourceSummary;
+  route_constraints: string[];
+  cedar_decision: VoiceCedarDecisionSummary;
+  supervisor_approval_status: string;
+  protocol: ProtocolNote;
+  pipeline_stages: PipelineStage[];
+  dispatch_outcome?: Record<string, unknown> | null;
 }

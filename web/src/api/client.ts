@@ -7,11 +7,16 @@ import type {
   GuardDecision,
   Incident,
   ListEnvelope,
+  LlmStatusResponse,
   ModelMode,
   ProtocolNote,
   Resource,
   Shelter,
   SurgeResponse,
+  TranslateResponse,
+  VoiceIntakePayload,
+  VoiceIntakeResponse,
+  VoiceLanguageOption,
 } from "../types";
 import { forecast_supply } from "../utils/supplyForecast";
 
@@ -154,4 +159,30 @@ export async function get_protocol(topic: string): Promise<ProtocolNote> {
       is_simulation: true,
     };
   }
+}
+
+export async function translateTranscript(
+  text: string,
+  selectedLanguage: VoiceLanguageOption = "auto"
+): Promise<TranslateResponse> {
+  return requestJson<TranslateResponse>("/translate", {
+    method: "POST",
+    body: JSON.stringify({
+      text,
+      selected_language: selectedLanguage,
+    }),
+  });
+}
+
+export async function submitVoiceIntake(
+  payload: VoiceIntakePayload
+): Promise<VoiceIntakeResponse> {
+  return requestJson<VoiceIntakeResponse>("/voice-intake", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchLlmStatus(): Promise<LlmStatusResponse> {
+  return requestJson<LlmStatusResponse>("/llm-status");
 }
