@@ -1,164 +1,189 @@
 # Vigilance
+### AI-Powered Winter Emergency Coordination System
 
-> **Simulation Notice:** Vigilance is a simulation built exclusively on synthetic data. It is not a real emergency dispatch system, not a substitute for emergency services, and its protocol notes are demo content only (not medical or operational advice).
+Vigilance is an AI-powered emergency coordination platform designed to support district control rooms during severe winter conditions in mountainous regions. It helps authorities process distress reports, identify critical situations, prioritize incidents, and coordinate limited emergency resources such as rescue teams, helicopters, ambulances, and shelters.
 
-Vigilance is an AI-assisted winter mountain emergency coordination prototype for a district control room. During a severe mountain winter storm, it helps duty officers turn floods of Hindi, English, and Hinglish distress messages into structured incidents, prioritize scarce resources across cascading emergencies, enforce written Cedar policy guardrails, and require human supervisor approval for high-risk actions like dispatching the district's sole helicopter.
+The system simulates how an emergency response team can make faster and more informed decisions when multiple incidents occur simultaneously and resources are limited.
+
+## Problem Statement
+
+During severe winter conditions, mountainous regions face challenges such as heavy snowfall, blocked roads, power outages, stranded travellers, hypothermia risks, and overcrowded shelters. Emergency control rooms often receive distress messages in different languages and formats, making it difficult to quickly understand, prioritize, and respond to every situation.
+
+The problem becomes more challenging when multiple critical incidents compete for the same limited resources. Dispatching resources without considering urgency, availability, weather conditions, and travel time can lead to inefficient allocation.
+
+Vigilance addresses this challenge by combining AI-assisted incident understanding, resource allocation, policy enforcement, and human approval into a unified coordination system.
+
+## Our Solution
+
+Vigilance converts unstructured distress messages into structured emergency incidents. It evaluates the severity and urgency of each incident, considers available resources and environmental constraints, and recommends suitable response actions.
+
+The platform also accounts for resource scarcity and dependencies between incidents. For example, blocked roads can leave people stranded, increasing their exposure to extreme cold and creating additional demand for shelters.
+
+Rather than allowing an AI agent to make unrestricted dispatch decisions, Vigilance uses policy-based authorization and human approval for sensitive actions. This creates a more controlled and explainable emergency coordination workflow.
+
+## Key Features
+
+**Incident Understanding:** Processes distress messages in Hindi, English, and Hinglish and converts them into structured incident information.
+
+**Incident Prioritization:** Evaluates incidents based on severity, urgency, available information, and environmental conditions.
+
+**Resource Allocation:** Considers the availability and suitability of rescue resources when recommending assignments.
+
+**Scarcity Management:** Handles situations where multiple critical incidents compete for limited resources.
+
+**Weather and Road Awareness:** Considers blocked routes, snowfall, and changing environmental conditions when evaluating response options.
+
+**Policy-Based Authorization:** Uses Cedar policies to evaluate whether proposed actions are permitted.
+
+**Human-in-the-Loop Approval:** Requires supervisor approval for sensitive decisions, such as high-risk helicopter dispatches.
+
+**Audit Logging:** Records important decisions, approvals, and system actions to support transparency and traceability.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    UI["React + Vite Control Room (web/ / Amplify Hosting)"] -->|HTTPS JSON / 2s Poll| APIGW["API Gateway (us-east-1, 5 rps / 10 burst)"]
-    APIGW --> L_SURGE["Lambda: /surge (256MB, Py3.12)"]
-    APIGW --> L_READ["Lambdas: /incidents, /resources, /audit"]
-    APIGW --> L_GUARD["Lambdas: /guard, /approve"]
+Vigilance uses a serverless architecture designed around AWS services.
 
-    L_SURGE --> AGENT["Strands Agent (5 Tools) + Replan Loop"]
-    AGENT --> PROVIDER["VigilanceModelProvider (Default: REPLAY Cache; Live Bedrock Gated)"]
-    AGENT --> GUARD["Cedar Guard (policies/vigilance.cedar)"]
-    L_GUARD --> GUARD
+The backend exposes REST API endpoints through Amazon API Gateway. AWS Lambda functions handle incoming requests and coordinate incident processing, resource allocation, approval workflows, and policy checks. Amazon DynamoDB is used to store incidents, resources, assignments, road conditions, shelters, protocols, and audit records.
 
-    GUARD --> DDB["7 On-Demand DynamoDB Tables (PAY_PER_REQUEST, tag: project=vigilance)"]
-    L_READ --> DDB
+Cedar provides policy-based authorization to evaluate proposed actions before they are allowed. Human approval is incorporated into sensitive decisions, such as high-risk helicopter dispatches.
+
+The current demonstration uses mock and replay-based processing to simulate incident understanding and decision-making without relying on a live external AI model.
+
+The infrastructure is defined using AWS Serverless Application Model (AWS SAM) and AWS CloudFormation.
+
+## Technology Stack
+
+**Backend:** Python 3.12, AWS Lambda, REST APIs
+
+**Cloud Infrastructure:** AWS SAM, Amazon API Gateway, AWS CloudFormation
+
+**Database:** Amazon DynamoDB
+
+**Authorization:** Cedar Policy Language
+
+**Frontend:** React, Vite, JavaScript
+
+**Processing:** Mock and replay-based incident processing and resource coordination
+
+## API Endpoints
+
+The backend provides the following endpoints:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/surge` | Process incoming distress reports and coordinate incident handling |
+| GET | `/incidents` | Retrieve registered incidents |
+| GET | `/resources` | Retrieve available emergency resources |
+| GET | `/audit` | Retrieve system audit records |
+| POST | `/approve` | Process supervisor approval requests |
+| POST | `/guard` | Evaluate proposed actions against authorization policies |
+
+## Example Scenario
+
+Consider a severe winter storm where two groups of stranded people require helicopter rescue. Only one helicopter is available, and the weather window is limited to 35 minutes. The estimated rescue missions require 20 and 22 minutes respectively.
+
+Both incidents may be critical, but the system cannot simply assign the same helicopter to both missions. Vigilance evaluates urgency, resource availability, and operational constraints before recommending an allocation.
+
+A sensitive dispatch decision can be sent for supervisor approval, while conflicting or infeasible assignments are flagged for human review. The system records the reasoning and outcome to maintain an auditable decision trail.
+
+This scenario demonstrates how Vigilance handles competing emergencies instead of treating every incident independently.
+
+## Project Structure
+
+The project is organized into separate components for backend processing, frontend development, infrastructure configuration, and supporting application logic.
+
+```text
+Winter_Hacks/
+│
+├── backend/
+│   └── handlers/
+│       ├── surge_handler.py
+│       ├── incidents_handler.py
+│       ├── resources_handler.py
+│       ├── audit_handler.py
+│       ├── approval_handler.py
+│       └── guard_handler.py
+│
+├── web/
+│   └── React frontend
+│
+├── infra/
+│   └── template.yaml
+│
+├── vigilance-aws/
+│   └── Supporting application logic
+│
+├── tests/
+├── requirements.txt
+├── samconfig.toml
+└── README.md
 ```
 
-- **Local Development Mode:** [`backend/local_server.py`](backend/local_server.py) wraps the exact six Lambda handlers in [`backend/handlers.py`](backend/handlers.py) over the in-memory DynamoDB store (`InMemoryDynamoStore`) and serves `/district-graph`, `/shelters` (`forecast_supply`), and `/protocols` (`get_protocol`) for the React dashboard.
-- **No Heavy Infrastructure:** No VPC, NAT Gateway, OpenSearch, or SageMaker resources are used anywhere in the stack.
+The exact directory structure may evolve as the Lambda packaging configuration is optimized.
 
-## Repository Layout
+## Running the Project Locally
 
-- `backend/` — Python 3.12+ modules: models, deterministic synthetic data generator, local/AWS DynamoDB store, seeding CLI, Cedar policy evaluator, guard & supervisor approval workflow, Strands agent & replay provider, `operations.py` (`forecast_supply`, `get_protocol`), and `local_server.py`
-- `policies/` — Written Cedar policies (`vigilance.cedar`) and JSON schema (`vigilance.cedarschema.json`)
-- `infra/` — AWS SAM template (`template.yaml`) defining 7 on-demand DynamoDB tables, throttled API Gateway, and 6 Lambda functions (`us-east-1`, tagged `project=vigilance`)
-- `data/` — Deterministic synthetic dataset (`seed=42`: 12 villages, 16 roads, 3 shelters, 16 resources, 6 demo protocols, 50 mixed-language distress messages, and 108-entry `replay_cache.json`)
-- `web/` — React + TypeScript + Vite control-room dashboard (`RoadGraphSvg`, `IncidentsPanel`, `SupervisorApprovalPanel`, `ResourcesAndSheltersPanel`, `AuditLogPanel`)
-- `amplify.yml` — AWS Amplify Hosting build spec targeting `web/` (prepared, not deployed until explicitly approved)
-- `tests/` — Pytest suite covering foundation invariants, Cedar policies, concurrency, Strands agent/API, and Prompt 4 operations
+Clone the repository and navigate to the project directory.
 
-## Data Model (DynamoDB Tables)
+```bash
+git clone <repository-url>
+cd Winter_Hacks
+```
 
-Defined in [`infra/template.yaml`](infra/template.yaml) with `PAY_PER_REQUEST` (on-demand) billing and `project=vigilance` tags:
+Create and activate a Python virtual environment, then install the required dependencies.
 
-1. `Incidents` (`id`) — Structured emergencies parsed from incoming distress messages
-2. `Resources` (`id`) — Dispatchable assets (1 helicopter `RES-HEL-01` with 35-min weather window, ambulances, snow-clearing teams, avalanche rescue teams, medical teams, generators, supply convoys, rescue vehicles)
-3. `Assignments` (`id`) — Resource-to-incident allocations and supervisor approval state
-4. `Roads` (`id`) — District road network edges (`from`, `to`, `status`, `alt_mode`)
-5. `Shelters` (`id`) — Relief shelter capacity, stock levels, and positive minimum reserves
-6. `Protocols` (`id`) — Synthetic demo guidance notes (marked as demo content, not medical advice)
-7. `AuditLog` (`id`) — Record of system events, agent proposals, Cedar decisions, and blocks
-
-## Demo & Video Plan (2–3 Minutes)
-
-1. **Control-Room Baseline (0:00–0:25):** Show the persistent **Simulation Only (Synthetic Data)** banner, `MODE: REPLAY (No Live Bedrock)` indicator, 2-second auto-refresh toggle, 12-village / 16-road SVG network graph, and `SHL-02` (Gaurikund Community Shelter) **Low supply warning** computed by `forecast_supply`.
-2. **Simulate Surge in Replay Mode (0:25–0:55):** Click **Simulate Surge (REPLAY)** (`POST /surge` with `{"mode": "replay"}`). Show all 50 mixed English/Hindi/Hinglish messages parsed into incidents with zero live Bedrock calls.
-3. **Helicopter Conflict, Cedar Block & Replanning (0:55–1:35):** Highlight `INC-MSG-001` (Surya Top avalanche, 20 min flight) queued in **Supervisor Approvals** (`pending_approval`) while `INC-MSG-002` (Meghdoot Valley hypothermia, 22 min flight) hits `HELI_CRITICAL_AND_WEATHER_WINDOW` and `NO_BLOCKED_ROAD_DISPATCH` across 3 replan attempts before escalating to `human_review`.
-4. **Protocol-Based Explanation (1:35–2:00):** Select `INC-MSG-001` to display `"Decision based on: Avalanche Burial Survival Window"` loaded via `get_protocol`, including the demo-only non-medical disclaimer and original distress text.
-5. **Supervisor Approval & Audit Trail (2:00–2:30):** Click **Approve Helicopter Dispatch** (`POST /approve`), verify `RES-HEL-01` transitions to `assigned` on the resource table and road graph, and filter the **Cedar Guard Audit Log** (`ALLOW`, `DENY`, `ESCALATED`).
-
-## Local Setup & Commands
-
-### 1. Backend Environment & Data Seed
 ```bash
 python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-pip install fastapi uvicorn python-multipart faster-whisper  # needed for local HTTP server & Whisper STT
-
-python -m backend.generate_data
-python -m backend.seed
 ```
 
-### 1b. Local Whisper (`faster-whisper`) & Ollama Setup (Voice Intake)
+On Windows:
 
-The **CALL FOR HELP** page records browser audio via `MediaRecorder` (`WebM/Opus`), transcribes locally with `faster-whisper` via `POST /transcribe`, and translates + extracts structured fields via local **Ollama** (`POST /translate`), followed by caller verification before triage (`POST /voice-intake`). Browser Web Speech API remains available as a fallback.
-
-1. **Whisper (`faster-whisper`) model download:**
-   - Default model: `WHISPER_MODEL_SIZE=small` (`int8` on CPU; bundled `PyAV` decodes WebM/Opus without requiring an external `ffmpeg` binary).
-   - On first `/transcribe` call, `faster-whisper` downloads the CTranslate2 model from Hugging Face (`Systran/faster-whisper-small`, ~460–500 MB) into `~/.cache/huggingface/hub/`.
-   - To pre-download or use a smaller/larger model:
-     ```bash
-     export WHISPER_MODEL_SIZE=small   # options: tiny (~75 MB), base (~145 MB), small (~485 MB), medium (~1.5 GB)
-     export WHISPER_DEVICE=cpu         # or cuda
-     export WHISPER_COMPUTE_TYPE=int8  # int8 recommended for CPU
-     ```
-2. **Ollama installation & model download (for English translation & incident extraction):**
-   ```bash
-   # Install Ollama (macOS/Linux): https://ollama.com/download
-   ollama serve
-   # Pull a multilingual instruction model (recommended: gemma2:2b, qwen2.5:3b, or llama3.2:1b)
-   ollama pull qwen2.5:3b
-   ```
-   - Optional environment variables: `OLLAMA_BASE_URL=http://127.0.0.1:11434`, `OLLAMA_MODEL=qwen2.5:3b`, `OLLAMA_TIMEOUT_SEC=45`.
-   - If Ollama is offline, Vigilance transparently reports fallback to the deterministic local lexicon instead of failing silently.
-3. **Hardware requirements (approximate):**
-   - **Minimum (CPU-only laptop):** 8 GB RAM, ~2 GB free disk (`faster-whisper` `tiny`/`base` + `llama3.2:1b`), 4 CPU cores.
-   - **Recommended (smooth Hindi/English/Hinglish accuracy):** 16 GB RAM, ~5 GB free disk (`faster-whisper` `small` int8 ~1–1.5 GB RAM + `qwen2.5:3b` ~2.5–3.5 GB RAM), Apple Silicon or modern 6+ core CPU (or NVIDIA GPU with `WHISPER_DEVICE=cuda` / `float16`).
-
-### 2. Start Local API & Control-Room Dashboard
 ```bash
-# Terminal 1: Local API wrapping backend/handlers.py on http://127.0.0.1:8000
-uvicorn backend.local_server:app --host 127.0.0.1 --port 8000
+.venv\Scripts\activate
+```
 
-# Terminal 2: React + Vite dashboard on http://127.0.0.1:5173 (proxies /api -> :8000)
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+For the frontend, navigate to the web directory and install the Node.js dependencies.
+
+```bash
 cd web
-npm ci
+npm install
 npm run dev
 ```
 
-### 3. Run Tests & Production Build
-```bash
-# Backend pytest suite (from repo root)
-pytest -v
+Local backend execution depends on the configured environment variables and the selected mock or replay mode.
 
-# Frontend Vitest suite and Vite build (from web/)
-cd web
-npm test
-npm run build
-```
+## AWS Deployment
 
-### 4. AWS Seeding (Only After Explicit Deployment Approval)
-```bash
-python -m backend.seed --aws --table-prefix vigilance --region us-east-1
-```
+The infrastructure is defined in `infra/template.yaml`. AWS SAM is used to build and deploy the serverless application.
 
-## Approximate AWS Cost Behaviour
-
-All AWS resources in [`infra/template.yaml`](infra/template.yaml) are serverless/on-demand and configured to stay near `$0` at idle:
-- **DynamoDB (7 tables, `PAY_PER_REQUEST`):** `$0` when idle; billed per read/write request unit and tiny seed storage (<1 MB).
-- **AWS Lambda (6 functions, 256 MB, ≤30s timeout):** `$0` when idle; Free Tier covers 1M requests + 400,000 GB-seconds/month.
-- **API Gateway (REST API, throttled to 5 req/s rate, 10 burst):** `$0` when idle; ~$3.50 per million requests beyond Free Tier; throttling protects credits against accidental loops.
-- **Amazon Bedrock (`amazon.nova-lite-v1:0`):** `$0` in `MODEL_MODE=replay` / `mock` (live invocation is explicitly blocked by `VIGILANCE_ALLOW_LIVE_BEDROCK="false"`).
-- **AWS Amplify Hosting (when deployed):** Static SPA hosting from `web/dist` (`amplify.yml`), billed minimally by build minutes and GB served after Free Tier.
-- **Zero Fixed-Cost Infra:** No VPC, NAT Gateway, OpenSearch, or SageMaker endpoints.
-
-## Teardown Instructions
-
-Before deleting any stack, inspect what exists using read-only commands (dry-run review):
+Validate the template:
 
 ```bash
-# 1. Inspect CloudFormation stack & resources without modifying anything
-aws cloudformation describe-stacks --stack-name vigilance --region us-east-1
-aws cloudformation list-stack-resources --stack-name vigilance --region us-east-1
-
-# 2. Preview any Amplify apps (if deployed)
-aws amplify list-apps --region us-east-1
-
-# 3. Preview S3 SAM artifacts / tagged resources
-aws resourcegroupstaggingapi get-resources --tag-filters Key=project,Values=vigilance --region us-east-1
+sam validate --template-file infra/template.yaml --lint
 ```
 
-When ready to tear down a deployed stack (do **not** run until you explicitly intend to delete AWS resources):
+Build the application:
 
 ```bash
-sam delete --stack-name vigilance --region us-east-1
-# If an Amplify app was created:
-# aws amplify delete-app --app-id <APP_ID> --region us-east-1
+sam build --template-file infra/template.yaml --use-container
 ```
 
-## Limits & Disclaimers
+Deploy using the configured AWS profile and region:
 
-- **Simulation only:** All villages, shelters, roads, resources, and distress messages are synthetic.
-- **No autonomous dispatch:** Guardrails are enforced by explicit Cedar rules and conditional DynamoDB writes; high-risk actions (such as `AssignHelicopter`) require explicit human supervisor approval (`POST /approve`).
-- **Demo content:** Protocol notes (`get_protocol`) are fictionalized summaries for simulation purposes only and are not medical or operational advice.
-- **Replay mode default:** The dashboard and SAM template default to `MODEL_MODE=replay` with live Bedrock disabled (`VIGILANCE_ALLOW_LIVE_BEDROCK=false`).
-- **Deterministic forecasting:** `forecast_supply` is a simple stock / hourly usage-rate calculation on synthetic shelter metrics, not a real logistics or consumption model.
+```bash
+sam deploy --guided --profile vigilance --region ap-southeast-2
+```
+
+Before deployment, ensure that each Lambda function packages only its required backend source code and runtime dependencies. Frontend dependencies, local virtual environments, tests, and development files should not be included in Lambda deployment artifacts.
+
+## Future Scope
+
+Future improvements include more advanced resource optimization, improved multilingual incident understanding, real-time weather integration, enhanced dependency modelling, richer decision explanations, and expanded policy enforcement.
+
+The long-term objective is to develop a reliable decision-support platform that helps emergency coordinators understand evolving situations, manage scarce resources, and make more informed decisions during extreme winter conditions.
