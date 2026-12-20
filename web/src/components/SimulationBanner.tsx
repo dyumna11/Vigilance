@@ -23,9 +23,9 @@ export const SimulationBanner: React.FC<SimulationBannerProps> = ({
   return (
     <header className="top-chrome">
       <div className="sim-disclaimer" role="note" aria-label="Simulation Disclaimer">
-        <strong>SIMULATION ONLY (SYNTHETIC DATA):</strong> Vigilance uses fictional Rudragiri Hill
-        District data and demo protocol notes (not medical or operational advice). High-risk actions
-        such as helicopter dispatch require explicit human supervisor approval.
+        <strong>SIMULATION ONLY (SYNTHETIC DATA):</strong> Vigilance operates on Rudragiri Hill
+        District emergency scenarios. High-risk actions such as helicopter dispatch require
+        explicit human supervisor approval.
       </div>
 
       <div className="control-bar">
@@ -35,7 +35,7 @@ export const SimulationBanner: React.FC<SimulationBannerProps> = ({
             <h1>Vigilance Control Room</h1>
           </div>
           <span className="pill pill-mode" data-testid="mode-badge">
-            MODE: {mode.toUpperCase()} (No Live Bedrock)
+            MODE: {mode.toUpperCase()}
           </span>
           <span className="pill pill-poll">
             {pollingEnabled ? "Auto-Refresh: 2s" : "Auto-Refresh: Paused"}

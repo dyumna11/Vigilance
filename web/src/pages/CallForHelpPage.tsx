@@ -66,7 +66,7 @@ const CALL_STATE_LABELS: Record<CallState, string> = {
   listening: "Recording audio",
   uploading: "Uploading recorded audio",
   transcribing: "Whisper transcription in progress",
-  translating: "Ollama translation & extraction",
+  translating: "Translating & extracting emergency details",
   awaiting_verification: "Awaiting caller confirmation",
   processing: "Submitting to Vigilance triage",
   ended: "Call ended",
@@ -1080,11 +1080,10 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
               callState === "transcribing" ||
               callState === "translating") && (
               <div className="voice-progress-note" role="status">
-                {callState === "uploading" && "Uploading recorded audio to POST /transcribe..."}
-                {callState === "transcribing" &&
-                  "Running local faster-whisper speech recognition..."}
+                {callState === "uploading" && "Uploading recorded audio..."}
+                {callState === "transcribing" && "Transcribing recorded speech..."}
                 {callState === "translating" &&
-                  "Translating to English and extracting fields via Ollama..."}
+                  "Translating to English and extracting emergency details..."}
               </div>
             )}
 
@@ -1202,12 +1201,12 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
           {/* Clearly labeled typed fallback (never claims text was spoken) */}
           <section className="voice-fallback-box" aria-label="Typed Fallback Input">
             <div className="voice-fallback-head">
-              <h3>Typed Fallback Test Input</h3>
-              <span className="pill">NOT recorded from microphone</span>
+              <h3>Typed Emergency Message</h3>
+              <span className="pill">Text Input</span>
             </div>
             <p className="muted-sm">
-              Use this only when a microphone is unavailable to test Ollama translation, extraction,
-              triage, and Cedar policies.
+              Use this when a microphone is unavailable to submit a Hindi, English, or Hinglish
+              distress message.
             </p>
             <div className="voice-sample-row">
               {TYPED_FALLBACK_SAMPLES.map((sample) => (
@@ -1216,7 +1215,7 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                   type="button"
                   className="btn btn-secondary btn-xs"
                   onClick={() => {
-                    setSelectedLanguage(sample.lang);
+                    setSelectedLanguage("auto");
                     setTypedDraft(sample.text);
                   }}
                 >
@@ -1228,7 +1227,7 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
               aria-label="Typed fallback distress message"
               className="voice-fallback-textarea"
               rows={2}
-              placeholder="Enter a Hindi, English, or Hinglish test message..."
+              placeholder="Enter a Hindi, English, or Hinglish emergency message..."
               value={typedDraft}
               onChange={(e) => setTypedDraft(e.target.value)}
             />
@@ -1238,7 +1237,7 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
               onClick={() => void handleProcessTypedFallback()}
               disabled={!typedDraft.trim() || isBusyStage || isCallActive}
             >
-              {isSubmittingIntake ? "Processing via Backend..." : "Process Typed Message"}
+              {isSubmittingIntake ? "Processing..." : "Process Typed Message"}
             </button>
           </section>
         </section>
@@ -1251,16 +1250,15 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
               <div>
                 <h2>LIVE CALL TRANSCRIPTION</h2>
                 <p className="panel-subtitle">
-                  Original Whisper/STT transcript and Ollama English translation are preserved
-                  separately.
+                  Original speech transcript and English translation are preserved separately.
                 </p>
               </div>
               {captureMethod === "typed_fallback_not_microphone" && combinedOriginalTranscript && (
-                <span className="badge sev-medium">Typed fallback (not spoken)</span>
+                <span className="badge sev-medium">Typed input</span>
               )}
               {(callState === "transcribing" || isTranslating || callState === "translating") && (
                 <span className="badge sev-high">
-                  {callState === "transcribing" ? "Whisper Transcribing..." : "Translating..."}
+                  {callState === "transcribing" ? "Transcribing..." : "Translating..."}
                 </span>
               )}
             </div>
@@ -1289,11 +1287,11 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                   <p className="muted">
                     {callState === "listening"
                       ? captureEngine === "whisper"
-                        ? "Recording audio... Whisper transcript will appear here when you press End Call."
+                        ? "Recording audio... transcript will appear here when you press End Call."
                         : "Listening for speech... words will appear here verbatim."
                       : callState === "transcribing"
-                        ? "Running faster-whisper on recorded audio..."
-                        : "Waiting for caller speech. No fake transcription is generated."}
+                        ? "Transcribing recorded audio..."
+                        : "Waiting for caller speech."}
                   </p>
                 )}
                 {whisperMeta?.note && (
@@ -1324,7 +1322,7 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                 ) : (
                   <p className="muted">
                     {translationResult?.note ??
-                      "Ollama English translation appears here once speech is transcribed."}
+                      "English translation appears here once speech is transcribed."}
                   </p>
                 )}
                 {translationResult?.note && translationResult.english_translation && (
@@ -1520,8 +1518,7 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
               <div>
                 <h2>Live Triage Pipeline</h2>
                 <p className="panel-subtitle">
-                  Each stage updates strictly from actual capture, Whisper STT, Ollama translation,
-                  and Cedar backend results.
+                  Each stage updates from live speech capture, translation, and Cedar policy checks.
                 </p>
               </div>
             </div>

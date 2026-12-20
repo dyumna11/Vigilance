@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from backend.agent import SEVERITY_RANK, run_surge
 from backend.db import AwsDynamoStore, InMemoryDynamoStore
+from backend.generate_data import DEFAULT_DATA_DIR
 from backend.guard import (
     ActionProposal,
     ApprovalRequest,
@@ -35,6 +36,7 @@ from backend.model_provider import (
     ModelMode,
     VigilanceModelProvider,
 )
+from backend.operations import forecast_supply, get_protocol
 from backend.seed import seed_store
 from backend.voice_intake import (
     TranslateRequest,
@@ -306,3 +308,53 @@ def llm_status_handler(
 ) -> Dict[str, Any]:
     """Lambda handler for GET /llm-status."""
     return _response(200, get_llm_status())
+
+
+def district_graph_handler(
+    event: Dict[str, Any],
+    context: Any = None,
+    *,
+    store: Optional[StoreType] = None,
+) -> Dict[str, Any]:
+    """Lambda handler for GET /district-graph."""
+    active_store = get_store(store)
+    graph_path = DEFAULT_DATA_DIR / "district_graph.json"
+    graph_raw = json.loads(graph_path.read_text(encoding="utf-8"))
+    roads = sorted(active_store.scan("Roads"), key=lambda r: str(r.get("id", "")))
+    return _response(
+        200,
+        {
+            "is_simulation": True,
+            "district_name": graph_raw.get("district_name", "Rudragiri Hill District"),
+            "seed": graph_raw.get("seed", 42),
+            "villages": graph_raw.get("villages", []),
+            "roads": roads or graph_raw.get("roads", []),
+        },
+    )
+
+
+def shelters_handler(
+    event: Dict[str, Any],
+    context: Any = None,
+    *,
+    store: Optional[StoreType] = None,
+) -> Dict[str, Any]:
+    """Lambda handler for GET /shelters."""
+    shelters = sorted(get_store(store).scan("Shelters"), key=lambda s: str(s.get("id", "")))
+    enriched = [{**s, "forecast": forecast_supply(s)} for s in shelters]
+    return _response(
+        200,
+        {"is_simulation": True, "count": len(enriched), "items": enriched},
+    )
+
+
+def protocol_handler(
+    event: Dict[str, Any],
+    context: Any = None,
+    *,
+    store: Optional[StoreType] = None,
+) -> Dict[str, Any]:
+    """Lambda handler for GET /protocols/{topic}."""
+    path_params = event.get("pathParameters") or {}
+    topic = str(path_params.get("topic") or "").strip()
+    return _response(200, get_protocol(topic, store=get_store(store)))

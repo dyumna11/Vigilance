@@ -383,6 +383,54 @@ Resources:
             Path: /llm-status
             Method: get
 
+  DistrictGraphFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${TablePrefix}-district-graph"
+      Handler: backend.handlers.district_graph_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref RoadsTable
+      Events:
+        DistrictGraphGet:
+          Type: Api
+          Properties:
+            RestApiId: !Ref VigilanceApi
+            Path: /district-graph
+            Method: get
+
+  SheltersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${TablePrefix}-shelters"
+      Handler: backend.handlers.shelters_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref SheltersTable
+      Events:
+        SheltersGet:
+          Type: Api
+          Properties:
+            RestApiId: !Ref VigilanceApi
+            Path: /shelters
+            Method: get
+
+  ProtocolFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${TablePrefix}-protocol"
+      Handler: backend.handlers.protocol_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ProtocolsTable
+      Events:
+        ProtocolGet:
+          Type: Api
+          Properties:
+            RestApiId: !Ref VigilanceApi
+            Path: /protocols/{topic}
+            Method: get
+
 Outputs:
   ApiEndpoint:
     Description: API Gateway prod stage URL

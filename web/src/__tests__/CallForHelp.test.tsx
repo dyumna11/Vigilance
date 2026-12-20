@@ -339,7 +339,7 @@ describe("CallForHelpPage & Control Room Integration", () => {
     await user.click(screen.getByRole("button", { name: "CALL FOR HELP" }));
 
     expect(screen.getByText("LIVE CALL TRANSCRIPTION")).toBeInTheDocument();
-    expect(screen.getByText("NOT recorded from microphone")).toBeInTheDocument();
+    expect(screen.getByText("Text Input")).toBeInTheDocument();
 
     // Use clearly labeled typed fallback to test Hindi intake end-to-end
     await user.click(screen.getByRole("button", { name: "Hindi Sample" }));

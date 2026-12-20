@@ -353,15 +353,15 @@ def detect_language(text: str, selected_language: str = "auto") -> LanguageDetec
         )
 
     # Automatic detection
-    if devanagari_chars >= 4 and hinglish_hits == 0 and len(latin_words) <= 2:
+    if devanagari_chars >= 1 and hinglish_hits == 0 and len(latin_words) <= 2:
         return LanguageDetectionResult(
             detected_language="hi",
-            confidence=0.95,
+            confidence=0.95 if devanagari_chars >= 4 else 0.82,
             uncertain=False,
             reason="Detected Devanagari script markers consistent with Hindi.",
         )
 
-    if devanagari_chars >= 3 and len(latin_words) >= 3:
+    if devanagari_chars >= 1 and len(latin_words) >= 1:
         return LanguageDetectionResult(
             detected_language="hinglish",
             confidence=0.86,
@@ -369,7 +369,7 @@ def detect_language(text: str, selected_language: str = "auto") -> LanguageDetec
             reason="Detected mixed Devanagari and Latin words (Hinglish).",
         )
 
-    if hinglish_hits >= 2:
+    if hinglish_hits >= 1:
         conf = min(0.95, 0.72 + 0.04 * hinglish_hits)
         return LanguageDetectionResult(
             detected_language="hinglish",
@@ -378,28 +378,20 @@ def detect_language(text: str, selected_language: str = "auto") -> LanguageDetec
             reason=f"Detected {hinglish_hits} Hinglish lexical markers in Latin script.",
         )
 
-    if english_hits >= 2 and hinglish_hits == 0 and devanagari_chars == 0:
-        conf = min(0.96, 0.75 + 0.04 * english_hits)
+    if len(latin_words) >= 1 and devanagari_chars == 0:
+        conf = min(0.96, 0.75 + 0.04 * english_hits) if english_hits >= 1 else 0.78
         return LanguageDetectionResult(
             detected_language="en",
             confidence=round(conf, 2),
             uncertain=False,
-            reason=f"Detected {english_hits} English emergency/lexical markers.",
-        )
-
-    if len(latin_words) >= 4 and devanagari_chars == 0 and hinglish_hits == 0:
-        return LanguageDetectionResult(
-            detected_language="en",
-            confidence=0.68,
-            uncertain=True,
-            reason="Latin script without strong emergency or Hindi markers; language confidence is low.",
+            reason="Detected English/Latin script speech.",
         )
 
     return LanguageDetectionResult(
         detected_language="uncertain",
         confidence=0.35 if total_tokens > 0 else 0.0,
         uncertain=True,
-        reason="Mixed or insufficient language signals; caller confirmation recommended.",
+        reason="No recognizable speech words detected.",
     )
 
 

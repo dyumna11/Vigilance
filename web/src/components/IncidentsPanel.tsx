@@ -487,7 +487,7 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
               {/* 2. Protocol-Based Recommendations */}
               <div className="detail-section" aria-label="Protocol-Based Recommendations">
                 <span className="section-eyebrow">
-                  2. Protocol-Based Recommendations (Demo Content)
+                  2. Protocol-Based Recommendations
                 </span>
                 <div className="decision-basis-box">
                   <div>
@@ -514,8 +514,7 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
                     </span>
                   </p>
                   <p className="protocol-disclaimer">
-                    {selectedProtocol?.disclaimer ??
-                      "DEMO CONTENT ONLY — NOT MEDICAL OR OPERATIONAL ADVICE."}
+                    Advisory guidance only — confirm with medical or field command before dispatch.
                   </p>
                 </div>
               </div>
@@ -590,7 +589,7 @@ export const IncidentsPanel: React.FC<IncidentsPanelProps> = ({
           ) : (
             <p className="muted">
               Select an incident row from the queue to inspect extracted incident details,
-              matching demo protocol guidance, and actual Cedar authorization decisions.
+              matching protocol guidance, and Cedar authorization decisions.
             </p>
           )}
         </aside>
