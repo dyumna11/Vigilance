@@ -14,7 +14,6 @@ import {
 import {
   createBrowserSpeechRecognitionAdapter,
   getBrowserSpeechSupport,
-  getSpeechLanguageHint,
   type SpeechRecognitionAdapter,
 } from "../services/speechRecognition";
 import {
@@ -237,9 +236,10 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
     [villages]
   );
 
-  // Default to local backend Whisper (MediaRecorder) when supported, unless an explicit
-  // Web Speech test adapter was injected without MediaRecorder.
+  // Default to Browser Web Speech API when supported (works live on HTTPS without a local Whisper server),
+  // falling back to MediaRecorder -> /transcribe when Web Speech is unavailable.
   const [captureEngine, setCaptureEngine] = useState<CaptureEngineMode>(() => {
+    if (supportInfo.supported) return "web_speech";
     if (audioRecorderRef.current?.isSupported()) return "whisper";
     return "web_speech";
   });
@@ -253,7 +253,7 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
   const [selectedLanguage, setSelectedLanguage] = useState<VoiceLanguageOption>("auto");
   const [villageHint, setVillageHint] = useState<string>("");
   const [locationConsent, setLocationConsent] = useState<boolean>(false);
-  const [interpreterProvider, setInterpreterProvider] = useState<InterpreterProvider>("auto");
+  const [interpreterProvider] = useState<InterpreterProvider>("auto");
   const [interpreterModel, setInterpreterModel] = useState<string>("");
   const [llmStatus, setLlmStatus] = useState<LlmStatusResponse | null>(null);
 
@@ -292,11 +292,6 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
   const interimTranscriptRef = useRef<string>("");
   const translateDebounceRef = useRef<number | null>(null);
   const userEndedRef = useRef<boolean>(false);
-
-  const languageHintInfo = useMemo(
-    () => getSpeechLanguageHint(selectedLanguage),
-    [selectedLanguage]
-  );
 
   const stopMediaTracks = useCallback(() => {
     if (mediaStreamRef.current) {
@@ -976,39 +971,6 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
   const cedarDecision = intakeResponse?.cedar_decision ?? null;
   const recommendedResource = intakeResponse?.recommended_resource ?? null;
 
-  // 5-Stage High-Level Whisper Pipeline Summary
-  const stageRecordingStatus: PipelineStageStatus =
-    callState === "listening" || callState === "requesting_permission"
-      ? "processing"
-      : pipelineStages[0].status;
-  const stageWhisperStatus: PipelineStageStatus =
-    callState === "uploading" || callState === "transcribing"
-      ? "processing"
-      : pipelineStages[1].status;
-  const stageTranslationStatus: PipelineStageStatus =
-    callState === "translating" || isTranslating
-      ? "processing"
-      : pipelineStages[3].status;
-  const stageExtractionStatus: PipelineStageStatus =
-    activeExtraction !== null
-      ? "completed"
-      : callState === "translating"
-        ? "processing"
-        : pipelineStages[4].status;
-  const stageVerificationStatus: PipelineStageStatus = callerVerified
-    ? "completed"
-    : callState === "awaiting_verification" || (intakeResponse !== null && !callerVerified)
-      ? "escalated"
-      : "waiting";
-
-  const highLevelStages: Array<{ label: string; status: PipelineStageStatus }> = [
-    { label: "1. Recording", status: stageRecordingStatus },
-    { label: "2. Whisper transcription", status: stageWhisperStatus },
-    { label: "3. Translation", status: stageTranslationStatus },
-    { label: "4. Incident extraction", status: stageExtractionStatus },
-    { label: "5. Human verification", status: stageVerificationStatus },
-  ];
-
   const stateDisplayLabel =
     callState === "listening" && captureEngine === "web_speech"
       ? "Listening"
@@ -1016,81 +978,24 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
 
   return (
     <div className="page-stack voice-page" aria-label="Call for Help Page">
-      <div className="voice-proto-notice" role="note">
-        <strong>LOCAL BROWSER VOICE PROTOTYPE:</strong> This page captures audio locally in your
-        browser and transcribes it using local <code>faster-whisper</code> + Ollama on the backend.
-        It is <strong>not</strong> connected to a real telephone number or emergency dispatch
-        service.
-      </div>
-
-      {/* Clear 5-stage progress tracker */}
-      <section className="panel whisper-stepper-panel" aria-label="Voice Processing Progress">
-        <div className="whisper-stepper">
-          {highLevelStages.map((st) => (
-            <div key={st.label} className={`whisper-step status-${st.status}`}>
-              <span className="whisper-step-label">{st.label}</span>
-              <span className={`pipeline-badge badge-stage-${st.status}`}>
-                {formatStageStatus(st.status)}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-
       <div className="voice-layout">
         {/* LEFT COLUMN — CALLER INTERFACE */}
         <section className="panel voice-caller-card" aria-label="Caller Interface">
           <div className="voice-brand-row">
             <span className="pulse-dot" aria-hidden="true" />
             <span className="voice-brand-name">VIGILANCE VOICE INTAKE</span>
-            <span className="lang-pill">Simulation</span>
+            <span className="lang-pill">Auto Language Detection</span>
           </div>
 
           <div className="voice-hero-copy">
             <h2>NEED EMERGENCY ASSISTANCE?</h2>
             <p className="muted">
-              Speak in Hindi, English, or Hinglish. Vigilance transcribes locally with Whisper and
-              translates via Ollama before human verification.
+              Speak naturally in Hindi, English, or Hinglish. Vigilance automatically detects your
+              language, translates to English, and prepares triage for human verification.
             </p>
           </div>
 
           <div className="voice-controls-grid">
-            <label className="voice-field">
-              <span>Speech Recognition Engine</span>
-              <select
-                aria-label="Speech Recognition Engine"
-                className="select-sm"
-                value={captureEngine}
-                onChange={(e) => setCaptureEngine(e.target.value as CaptureEngineMode)}
-                disabled={isCallActive || isBusyStage}
-              >
-                <option value="whisper" disabled={!recorderSupported}>
-                  Local Whisper (MediaRecorder → faster-whisper)
-                  {!recorderSupported ? " — MediaRecorder unavailable" : ""}
-                </option>
-                <option value="web_speech" disabled={!supportInfo.supported}>
-                  Browser Web Speech API (Fallback)
-                  {!supportInfo.supported ? " — unavailable" : ""}
-                </option>
-              </select>
-            </label>
-
-            <label className="voice-field">
-              <span>Selected Language</span>
-              <select
-                aria-label="Selected Language"
-                className="select-sm"
-                value={selectedLanguage}
-                onChange={(e) => setSelectedLanguage(e.target.value as VoiceLanguageOption)}
-                disabled={isCallActive || isBusyStage}
-              >
-                <option value="auto">Auto-detect (Hindi / English / Hinglish)</option>
-                <option value="hi">Hindi (हिन्दी)</option>
-                <option value="en">English</option>
-                <option value="hinglish">Hinglish (Mixed Hindi-English)</option>
-              </select>
-            </label>
-
             <label className="voice-field">
               <span>District Village (Optional Hint / Confirmation)</span>
               <select
@@ -1108,64 +1013,6 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
                 ))}
               </select>
             </label>
-
-            <label className="voice-field">
-              <span>Translation & Extraction Model (Backend Only)</span>
-              <select
-                aria-label="AI Interpreter Provider"
-                className="select-sm"
-                value={interpreterProvider}
-                onChange={(e) => setInterpreterProvider(e.target.value as InterpreterProvider)}
-                disabled={isCallActive || isBusyStage}
-              >
-                <option value="auto">
-                  Auto (Ollama Primary → Gemini → Local Lexicon Fallback)
-                </option>
-                <option value="ollama">
-                  Ollama (Local)
-                  {llmStatus
-                    ? llmStatus.ollama.reachable
-                      ? ` — ${llmStatus.ollama.models.length} model(s)`
-                      : " — offline"
-                    : ""}
-                </option>
-                <option value="gemini">
-                  Gemini API
-                  {llmStatus
-                    ? llmStatus.gemini.configured
-                      ? ` — ${llmStatus.gemini.default_model}`
-                      : " — GEMINI_API_KEY not set"
-                    : ""}
-                </option>
-                <option value="local">Local Deterministic Lexicon (Fallback Only)</option>
-              </select>
-            </label>
-
-            {interpreterProvider === "ollama" && llmStatus?.ollama.models.length ? (
-              <label className="voice-field">
-                <span>Ollama Model</span>
-                <select
-                  aria-label="Ollama Model"
-                  className="select-sm"
-                  value={interpreterModel}
-                  onChange={(e) => setInterpreterModel(e.target.value)}
-                  disabled={isCallActive || isBusyStage}
-                >
-                  {llmStatus.ollama.models.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-
-            {interpreterProvider === "gemini" && llmStatus && !llmStatus.gemini.configured && (
-              <p className="voice-caveat" role="note">
-                <strong>Gemini API key missing:</strong> Set <code>GEMINI_API_KEY</code> on the
-                backend server environment and restart it (never put API keys in frontend code).
-              </p>
-            )}
           </div>
 
           <label className="voice-consent-row">
@@ -1180,12 +1027,6 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
               non-CRITICAL incidents)
             </span>
           </label>
-
-          {captureEngine === "web_speech" && languageHintInfo.caveat && (
-            <p className="voice-caveat" role="note">
-              <strong>Web Speech Fallback note:</strong> {languageHintInfo.caveat}
-            </p>
-          )}
 
           {/* Central Call / Record Action */}
           <div className="voice-cta-wrap">

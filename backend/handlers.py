@@ -36,6 +36,15 @@ from backend.model_provider import (
     VigilanceModelProvider,
 )
 from backend.seed import seed_store
+from backend.voice_intake import (
+    TranslateRequest,
+    VoiceIntakeRequest,
+    VoiceVerifyRequest,
+    process_voice_intake,
+    translate_and_extract_transcript,
+    verify_voice_incident,
+)
+from backend.voice_interpreter import get_llm_status
 
 _DEFAULT_LOCAL_STORE: Optional[InMemoryDynamoStore] = None
 
@@ -233,3 +242,67 @@ def audit_handler(
         200,
         {"is_simulation": True, "count": len(items), "items": items},
     )
+
+
+def translate_handler(
+    event: Dict[str, Any],
+    context: Any = None,
+) -> Dict[str, Any]:
+    """Lambda handler for POST /translate."""
+    try:
+        payload = _parse_event_body(event)
+        req = TranslateRequest.model_validate(payload)
+    except (ValidationError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        return _response(400, {"error": "Invalid translation request", "details": str(exc)})
+
+    return _response(200, translate_and_extract_transcript(req))
+
+
+def voice_intake_handler(
+    event: Dict[str, Any],
+    context: Any = None,
+    *,
+    store: Optional[StoreType] = None,
+) -> Dict[str, Any]:
+    """Lambda handler for POST /voice-intake."""
+    try:
+        payload = _parse_event_body(event)
+        req = VoiceIntakeRequest.model_validate(payload)
+    except (ValidationError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        return _response(400, {"error": "Invalid voice intake request", "details": str(exc)})
+
+    try:
+        result = process_voice_intake(req, get_store(store))
+    except LiveBedrockDisabledError as exc:
+        return _response(503, {"error": "Live Bedrock disabled", "details": str(exc)})
+
+    return _response(200, result)
+
+
+def voice_verify_handler(
+    event: Dict[str, Any],
+    context: Any = None,
+    *,
+    store: Optional[StoreType] = None,
+) -> Dict[str, Any]:
+    """Lambda handler for POST /voice-intake/verify."""
+    try:
+        payload = _parse_event_body(event)
+        req = VoiceVerifyRequest.model_validate(payload)
+    except (ValidationError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        return _response(400, {"error": "Invalid verification payload", "details": str(exc)})
+
+    try:
+        result = verify_voice_incident(req, get_store(store))
+    except KeyError as exc:
+        return _response(404, {"error": "Incident not found", "details": str(exc)})
+
+    return _response(200, result)
+
+
+def llm_status_handler(
+    event: Dict[str, Any],
+    context: Any = None,
+) -> Dict[str, Any]:
+    """Lambda handler for GET /llm-status."""
+    return _response(200, get_llm_status())

@@ -1,0 +1,189 @@
+2026-12-20 16:47:59,957 | No config file found in this directory.
+2026-12-20 16:47:59,957 | OSError occurred while reading TOML file: [Errno 2] No such file or directory: 'C:\\Users\\samee\\OneDrive\\Desktop\\Winter_Hacks\\.aws-sam\\build\\samconfig.toml'
+2026-12-20 16:47:59,958 | Config file location: C:\Users\samee\OneDrive\Desktop\Winter_Hacks\.aws-sam\build\samconfig.toml
+2026-12-20 16:47:59,958 | Config file 'C:\Users\samee\OneDrive\Desktop\Winter_Hacks\.aws-sam\build\samconfig.toml' does not exist
+2026-12-20 16:47:59,983 | Input parameters: ('TablePrefix=vigilance', 'ModelMode=replay', 'AllowLiveBedrock=false')
+2026-12-20 16:47:59,983 | Flattened parameters: ['TablePrefix=vigilance', 'ModelMode=replay', 'AllowLiveBedrock=false']
+2026-12-20 16:47:59,984 | Converted 3 parameters: {'TablePrefix': 'vigilance', 'ModelMode': 'replay', 'AllowLiveBedrock': 'false'}
+2026-12-20 16:48:00,005 | OSError occurred while reading TOML file: [Errno 2] No such file or directory: 'C:\\Users\\samee\\OneDrive\\Desktop\\Winter_Hacks\\.aws-sam\\build\\samconfig.toml'
+2026-12-20 16:48:00,041 | Using config file: samconfig.toml, config environment: default
+2026-12-20 16:48:00,041 | Expand command line arguments to:
+2026-12-20 16:48:00,041 | --template_file=C:\Users\samee\OneDrive\Desktop\Winter_Hacks\.aws-sam\build\template.yaml --stack_name=vigilance-hackathon --s3_bucket=aws-sam-cli-managed-default-samclisourcebucket-uvw2finrynbs --s3_prefix=vigilance-hackathon --capabilities=('CAPABILITY_IAM',) --parameter_overrides={'TablePrefix': 'vigilance', 'ModelMode': 'replay', 'AllowLiveBedrock': 'false'} --no_execute_changeset --fail_on_empty_changeset --on_failure=ROLLBACK --max_wait_duration=60 --output=text 
+2026-12-20 16:48:00,476 | Collected default values for parameters: {'TablePrefix': 'vigilance', 'ModelMode': 'replay', 'AllowLiveBedrock': 'false'}
+2026-12-20 16:48:00,532 | There is no customer defined id or cdk path defined for resource VigilanceApi, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,532 | There is no customer defined id or cdk path defined for resource IncidentsTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,532 | There is no customer defined id or cdk path defined for resource ResourcesTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,532 | There is no customer defined id or cdk path defined for resource AssignmentsTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,532 | There is no customer defined id or cdk path defined for resource RoadsTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,532 | There is no customer defined id or cdk path defined for resource SheltersTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,533 | There is no customer defined id or cdk path defined for resource ProtocolsTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,533 | There is no customer defined id or cdk path defined for resource AuditLogTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,533 | Sam customer defined id is more priority than other IDs. Customer defined id for resource SurgeFunction is SurgeFunction
+2026-12-20 16:48:00,533 | Sam customer defined id is more priority than other IDs. Customer defined id for resource IncidentsFunction is IncidentsFunction
+2026-12-20 16:48:00,533 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ResourcesFunction is ResourcesFunction
+2026-12-20 16:48:00,533 | Sam customer defined id is more priority than other IDs. Customer defined id for resource AuditFunction is AuditFunction
+2026-12-20 16:48:00,533 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ApproveFunction is ApproveFunction
+2026-12-20 16:48:00,533 | Sam customer defined id is more priority than other IDs. Customer defined id for resource GuardFunction is GuardFunction
+2026-12-20 16:48:00,535 | 0 stacks found in the template
+2026-12-20 16:48:00,535 | Collected default values for parameters: {'TablePrefix': 'vigilance', 'ModelMode': 'replay', 'AllowLiveBedrock': 'false'}
+2026-12-20 16:48:00,558 | There is no customer defined id or cdk path defined for resource VigilanceApi, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,558 | There is no customer defined id or cdk path defined for resource IncidentsTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,558 | There is no customer defined id or cdk path defined for resource ResourcesTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,558 | There is no customer defined id or cdk path defined for resource AssignmentsTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,558 | There is no customer defined id or cdk path defined for resource RoadsTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,559 | There is no customer defined id or cdk path defined for resource SheltersTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,559 | There is no customer defined id or cdk path defined for resource ProtocolsTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,559 | There is no customer defined id or cdk path defined for resource AuditLogTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,559 | Sam customer defined id is more priority than other IDs. Customer defined id for resource SurgeFunction is SurgeFunction
+2026-12-20 16:48:00,559 | Sam customer defined id is more priority than other IDs. Customer defined id for resource IncidentsFunction is IncidentsFunction
+2026-12-20 16:48:00,559 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ResourcesFunction is ResourcesFunction
+2026-12-20 16:48:00,559 | Sam customer defined id is more priority than other IDs. Customer defined id for resource AuditFunction is AuditFunction
+2026-12-20 16:48:00,559 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ApproveFunction is ApproveFunction
+2026-12-20 16:48:00,559 | Sam customer defined id is more priority than other IDs. Customer defined id for resource GuardFunction is GuardFunction
+2026-12-20 16:48:00,851 | There is no customer defined id or cdk path defined for resource VigilanceApi, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,851 | There is no customer defined id or cdk path defined for resource IncidentsTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,851 | There is no customer defined id or cdk path defined for resource ResourcesTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,851 | There is no customer defined id or cdk path defined for resource AssignmentsTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,851 | There is no customer defined id or cdk path defined for resource RoadsTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,851 | There is no customer defined id or cdk path defined for resource SheltersTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,851 | There is no customer defined id or cdk path defined for resource ProtocolsTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,851 | There is no customer defined id or cdk path defined for resource AuditLogTable, so we will use the resource logical id as the resource id
+2026-12-20 16:48:00,851 | Sam customer defined id is more priority than other IDs. Customer defined id for resource SurgeFunction is SurgeFunction
+2026-12-20 16:48:00,851 | Sam customer defined id is more priority than other IDs. Customer defined id for resource IncidentsFunction is IncidentsFunction
+2026-12-20 16:48:00,851 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ResourcesFunction is ResourcesFunction
+2026-12-20 16:48:00,851 | Sam customer defined id is more priority than other IDs. Customer defined id for resource AuditFunction is AuditFunction
+2026-12-20 16:48:00,851 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ApproveFunction is ApproveFunction
+2026-12-20 16:48:00,851 | Sam customer defined id is more priority than other IDs. Customer defined id for resource GuardFunction is GuardFunction
+2026-12-20 16:48:00,851 | Sam customer defined id is more priority than other IDs. Customer defined id for resource VigilanceApi is VigilanceApi
+2026-12-20 16:48:00,852 | Sam customer defined id is more priority than other IDs. Customer defined id for resource IncidentsTable is IncidentsTable
+2026-12-20 16:48:00,852 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ResourcesTable is ResourcesTable
+2026-12-20 16:48:00,852 | Sam customer defined id is more priority than other IDs. Customer defined id for resource AssignmentsTable is AssignmentsTable
+2026-12-20 16:48:00,852 | Sam customer defined id is more priority than other IDs. Customer defined id for resource RoadsTable is RoadsTable
+2026-12-20 16:48:00,852 | Sam customer defined id is more priority than other IDs. Customer defined id for resource SheltersTable is SheltersTable
+2026-12-20 16:48:00,852 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ProtocolsTable is ProtocolsTable
+2026-12-20 16:48:00,852 | Sam customer defined id is more priority than other IDs. Customer defined id for resource AuditLogTable is AuditLogTable
+2026-12-20 16:48:00,852 | Sam customer defined id is more priority than other IDs. Customer defined id for resource SurgeFunction is SurgeFunction
+2026-12-20 16:48:18,137 | 
+	File with same data already exists at vigilance-hackathon/22021af262678115bf47539b614ff55c, skipping upload
+2026-12-20 16:48:18,155 | Sam customer defined id is more priority than other IDs. Customer defined id for resource IncidentsFunction is IncidentsFunction
+2026-12-20 16:52:19,681 | 
+	File with same data already exists at vigilance-hackathon/22021af262678115bf47539b614ff55c, skipping upload
+2026-12-20 16:52:19,702 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ResourcesFunction is ResourcesFunction
+2026-12-20 16:57:58,896 | 
+	File with same data already exists at vigilance-hackathon/22021af262678115bf47539b614ff55c, skipping upload
+2026-12-20 16:57:58,937 | Sam customer defined id is more priority than other IDs. Customer defined id for resource AuditFunction is AuditFunction
+2026-12-20 17:03:51,042 | 
+	File with same data already exists at vigilance-hackathon/22021af262678115bf47539b614ff55c, skipping upload
+2026-12-20 17:03:51,080 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ApproveFunction is ApproveFunction
+2026-12-20 17:09:40,650 | 
+	File with same data already exists at vigilance-hackathon/22021af262678115bf47539b614ff55c, skipping upload
+2026-12-20 17:09:40,683 | Sam customer defined id is more priority than other IDs. Customer defined id for resource GuardFunction is GuardFunction
+2026-12-20 17:15:05,991 | 
+	File with same data already exists at vigilance-hackathon/22021af262678115bf47539b614ff55c, skipping upload
+
+	Deploying with following values
+	===============================
+	Stack name                   : vigilance-hackathon
+	Region                       : ap-southeast-2
+	Confirm changeset            : False
+	Disable rollback             : False
+	Deployment s3 bucket         : aws-sam-cli-managed-default-samclisourcebucket-uvw2finrynbs
+	Capabilities                 : ["CAPABILITY_IAM"]
+	Parameter overrides          : {"TablePrefix": "vigilance", "ModelMode": "replay", "AllowLiveBedrock": "false"}
+	Signing Profiles             : {}
+
+Initiating deployment
+=====================
+
+2026-12-20 17:15:06,848 | Collected default values for parameters: {'TablePrefix': 'vigilance', 'ModelMode': 'replay', 'AllowLiveBedrock': 'false'}
+2026-12-20 17:15:07,141 | Sam customer defined id is more priority than other IDs. Customer defined id for resource VigilanceApi is VigilanceApi
+2026-12-20 17:15:07,141 | Sam customer defined id is more priority than other IDs. Customer defined id for resource IncidentsTable is IncidentsTable
+2026-12-20 17:15:07,141 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ResourcesTable is ResourcesTable
+2026-12-20 17:15:07,141 | Sam customer defined id is more priority than other IDs. Customer defined id for resource AssignmentsTable is AssignmentsTable
+2026-12-20 17:15:07,141 | Sam customer defined id is more priority than other IDs. Customer defined id for resource RoadsTable is RoadsTable
+2026-12-20 17:15:07,141 | Sam customer defined id is more priority than other IDs. Customer defined id for resource SheltersTable is SheltersTable
+2026-12-20 17:15:07,141 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ProtocolsTable is ProtocolsTable
+2026-12-20 17:15:07,141 | Sam customer defined id is more priority than other IDs. Customer defined id for resource AuditLogTable is AuditLogTable
+2026-12-20 17:15:07,141 | Sam customer defined id is more priority than other IDs. Customer defined id for resource SurgeFunction is SurgeFunction
+2026-12-20 17:15:07,142 | Sam customer defined id is more priority than other IDs. Customer defined id for resource IncidentsFunction is IncidentsFunction
+2026-12-20 17:15:07,142 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ResourcesFunction is ResourcesFunction
+2026-12-20 17:15:07,142 | Sam customer defined id is more priority than other IDs. Customer defined id for resource AuditFunction is AuditFunction
+2026-12-20 17:15:07,142 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ApproveFunction is ApproveFunction
+2026-12-20 17:15:07,142 | Sam customer defined id is more priority than other IDs. Customer defined id for resource GuardFunction is GuardFunction
+2026-12-20 17:15:07,151 | 0 stacks found in the template
+2026-12-20 17:15:07,152 | Collected default values for parameters: {'TablePrefix': 'vigilance', 'ModelMode': 'replay', 'AllowLiveBedrock': 'false'}
+2026-12-20 17:15:07,225 | Sam customer defined id is more priority than other IDs. Customer defined id for resource VigilanceApi is VigilanceApi
+2026-12-20 17:15:07,226 | Sam customer defined id is more priority than other IDs. Customer defined id for resource IncidentsTable is IncidentsTable
+2026-12-20 17:15:07,226 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ResourcesTable is ResourcesTable
+2026-12-20 17:15:07,226 | Sam customer defined id is more priority than other IDs. Customer defined id for resource AssignmentsTable is AssignmentsTable
+2026-12-20 17:15:07,226 | Sam customer defined id is more priority than other IDs. Customer defined id for resource RoadsTable is RoadsTable
+2026-12-20 17:15:07,226 | Sam customer defined id is more priority than other IDs. Customer defined id for resource SheltersTable is SheltersTable
+2026-12-20 17:15:07,227 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ProtocolsTable is ProtocolsTable
+2026-12-20 17:15:07,227 | Sam customer defined id is more priority than other IDs. Customer defined id for resource AuditLogTable is AuditLogTable
+2026-12-20 17:15:07,227 | Sam customer defined id is more priority than other IDs. Customer defined id for resource SurgeFunction is SurgeFunction
+2026-12-20 17:15:07,227 | Sam customer defined id is more priority than other IDs. Customer defined id for resource IncidentsFunction is IncidentsFunction
+2026-12-20 17:15:07,228 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ResourcesFunction is ResourcesFunction
+2026-12-20 17:15:07,228 | Sam customer defined id is more priority than other IDs. Customer defined id for resource AuditFunction is AuditFunction
+2026-12-20 17:15:07,228 | Sam customer defined id is more priority than other IDs. Customer defined id for resource ApproveFunction is ApproveFunction
+2026-12-20 17:15:07,228 | Sam customer defined id is more priority than other IDs. Customer defined id for resource GuardFunction is GuardFunction
+2026-12-20 17:15:07,237 | 14 resources found in the stack 
+2026-12-20 17:15:07,844 | Stack with id vigilance-hackathon does not exist
+	Uploading to vigilance-hackathon/57a6feb0223c87b2c9ceb84c90cc3e26.template  11152 / 11152  (100.00%)
+
+
+Waiting for changeset to be created..
+
+CloudFormation stack changeset
+-------------------------------------------------------------------------------------------------
+Operation                LogicalResourceId        ResourceType             Replacement            
+-------------------------------------------------------------------------------------------------
++ Add                    ApproveFunctionApprove   AWS::Lambda::Permissio   N/A                    
+                         PostPermissionprod       n                                               
++ Add                    ApproveFunctionRole      AWS::IAM::Role           N/A                    
++ Add                    ApproveFunction          AWS::Lambda::Function    N/A                    
++ Add                    AssignmentsTable         AWS::DynamoDB::Table     N/A                    
++ Add                    AuditFunctionAuditGetP   AWS::Lambda::Permissio   N/A                    
+                         ermissionprod            n                                               
++ Add                    AuditFunctionRole        AWS::IAM::Role           N/A                    
++ Add                    AuditFunction            AWS::Lambda::Function    N/A                    
++ Add                    AuditLogTable            AWS::DynamoDB::Table     N/A                    
++ Add                    GuardFunctionGuardPost   AWS::Lambda::Permissio   N/A                    
+                         Permissionprod           n                                               
++ Add                    GuardFunctionRole        AWS::IAM::Role           N/A                    
++ Add                    GuardFunction            AWS::Lambda::Function    N/A                    
++ Add                    IncidentsFunctionIncid   AWS::Lambda::Permissio   N/A                    
+                         entsGetPermissionprod    n                                               
++ Add                    IncidentsFunctionRole    AWS::IAM::Role           N/A                    
++ Add                    IncidentsFunction        AWS::Lambda::Function    N/A                    
++ Add                    IncidentsTable           AWS::DynamoDB::Table     N/A                    
++ Add                    ProtocolsTable           AWS::DynamoDB::Table     N/A                    
++ Add                    ResourcesFunctionResou   AWS::Lambda::Permissio   N/A                    
+                         rcesGetPermissionprod    n                                               
++ Add                    ResourcesFunctionRole    AWS::IAM::Role           N/A                    
++ Add                    ResourcesFunction        AWS::Lambda::Function    N/A                    
++ Add                    ResourcesTable           AWS::DynamoDB::Table     N/A                    
++ Add                    RoadsTable               AWS::DynamoDB::Table     N/A                    
++ Add                    SheltersTable            AWS::DynamoDB::Table     N/A                    
++ Add                    SurgeFunctionRole        AWS::IAM::Role           N/A                    
++ Add                    SurgeFunctionSurgePost   AWS::Lambda::Permissio   N/A                    
+                         Permissionprod           n                                               
++ Add                    SurgeFunction            AWS::Lambda::Function    N/A                    
++ Add                    VigilanceApiDeployment   AWS::ApiGateway::Deplo   N/A                    
+                         b478282502               yment                                           
++ Add                    VigilanceApiprodStage    AWS::ApiGateway::Stage   N/A                    
++ Add                    VigilanceApi             AWS::ApiGateway::RestA   N/A                    
+                                                  pi                                              
+-------------------------------------------------------------------------------------------------
+
+
+Changeset created successfully. arn:aws:cloudformation:ap-southeast-2:152339170218:changeSet/samcli-deploy1797767107/e9c427e0-9217-4a8e-ab80-5525dda9c80b
+
+2026-12-20 17:15:21,798 | Telemetry endpoint configured to be https://aws-serverless-tools-telemetry.us-west-2.amazonaws.com/metrics
+2026-12-20 17:15:22,476 | No container socket path in global storage, falling back to DOCKER_HOST detection: 
+2026-12-20 17:15:22,484 | Telemetry endpoint configured to be https://aws-serverless-tools-telemetry.us-west-2.amazonaws.com/metrics
+2026-12-20 17:15:22,485 | Unable to find Click Context for getting session_id.
+2026-12-20 17:15:22,486 | No container socket path in global storage, falling back to DOCKER_HOST detection: 
+2026-12-20 17:15:22,487 | Sending Telemetry: {'metrics': [{'commandRun': {'requestId': 'bafba728-a0de-4b88-8ab9-05075c44a5b0', 'installationId': 'd8b09f10-8848-4098-9c27-2f1d85f4b232', 'sessionId': '4b56ae17-44d4-462e-b0ae-60608f45f186', 'executionEnvironment': 'CLI', 'ci': False, 'pyversion': '3.13.16', 'samcliVersion': '1.175.0', 'osPlatform': 'Windows', 'awsProfileProvided': True, 'debugFlagProvided': True, 'region': 'ap-southeast-2', 'commandName': 'sam deploy', 'metricSpecificAttributes': {'projectType': 'CFN', 'gitOrigin': 'bda48458557ee2908a58edd2f580a91da3b086a807c4e15cee73dd0eae2a7e37', 'projectName': '7b186aaf815451ab3e721bb76dd8520e11c31a6f4b35688c8ffdf1a560625a06', 'initialCommit': '5cd0bbf8e1f80e25789081d9235e53c38edb1d557e6c48675cbde3f770290f22', 'containerEngine': 'docker-default', 'adminContainerPreference': None}, 'duration': 1641748, 'exitReason': 'success', 'exitCode': 0}}]}
+2026-12-20 17:15:22,494 | Sending Telemetry: {'metrics': [{'events': {'requestId': 'add8c51c-5dbe-4cf4-b156-190f09ed4413', 'installationId': 'd8b09f10-8848-4098-9c27-2f1d85f4b232', 'sessionId': '4b56ae17-44d4-462e-b0ae-60608f45f186', 'executionEnvironment': 'CLI', 'ci': False, 'pyversion': '3.13.16', 'samcliVersion': '1.175.0', 'osPlatform': 'Windows', 'commandName': 'sam deploy', 'metricSpecificAttributes': {'events': [{'event_name': 'SamConfigFileExtension', 'event_value': '.toml', 'thread_id': '0038dceb40c94a77948b4da52ad0a581', 'time_stamp': '2026-12-20 11:17:59.958061+00', 'exception_name': None}, {'event_name': 'SamConfigFileExtension', 'event_value': '.toml', 'thread_id': 'ad2d5082caf546ada624b6c3e6776027', 'time_stamp': '2026-12-20 11:18:00.005376+00', 'exception_name': None}], 'containerEngine': 'docker-default'}}}]}
+2026-12-20 17:15:23,297 | HTTPSConnectionPool(host='aws-serverless-tools-telemetry.us-west-2.amazonaws.com', port=443): Read timed out. (read timeout=0.1)
+2026-12-20 17:15:23,299 | HTTPSConnectionPool(host='aws-serverless-tools-telemetry.us-west-2.amazonaws.com', port=443): Read timed out. (read timeout=0.1)

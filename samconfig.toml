@@ -1,0 +1,15 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "vigilance-hackathon"
+resolve_s3 = true
+s3_prefix = "vigilance-hackathon"
+region = "ap-southeast-2"
+profile = "vigilance"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "TablePrefix=\"vigilance\" ModelMode=\"replay\" AllowLiveBedrock=\"false\""
+image_repositories = []
+
+[default.global.parameters]
+region = "ap-southeast-2"

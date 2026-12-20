@@ -2,7 +2,7 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >
   Vigilance - Winter Mountain Emergency Coordinator (Simulation on synthetic data).
-  Serverless stack for us-east-1: 7 on-demand DynamoDB tables, throttled API Gateway,
+  Serverless stack for ap-southeast-2: 7 on-demand DynamoDB tables, throttled API Gateway,
   and 256MB Python 3.12 Lambda functions. No VPC, NAT Gateway, OpenSearch, or SageMaker.
 
 Parameters:
@@ -31,7 +31,7 @@ Globals:
     Runtime: python3.12
     MemorySize: 256
     Timeout: 30
-    CodeUri: ..
+    CodeUri: lambda_src
     Environment:
       Variables:
         VIGILANCE_USE_AWS: "true"
@@ -194,12 +194,6 @@ Resources:
             TableName: !Ref ProtocolsTable
         - DynamoDBCrudPolicy:
             TableName: !Ref AuditLogTable
-        - Statement:
-            - Effect: Allow
-              Action:
-                - bedrock:InvokeModel
-                - bedrock:InvokeModelWithResponseStream
-              Resource: "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-lite-v1:0"
       Events:
         SurgePost:
           Type: Api
@@ -207,7 +201,6 @@ Resources:
             RestApiId: !Ref VigilanceApi
             Path: /surge
             Method: post
-
   IncidentsFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -307,6 +300,88 @@ Resources:
             RestApiId: !Ref VigilanceApi
             Path: /guard
             Method: post
+
+  TranslateFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${TablePrefix}-translate"
+      Handler: backend.handlers.translate_handler
+      Events:
+        TranslatePost:
+          Type: Api
+          Properties:
+            RestApiId: !Ref VigilanceApi
+            Path: /translate
+            Method: post
+
+  VoiceIntakeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${TablePrefix}-voice-intake"
+      Handler: backend.handlers.voice_intake_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref IncidentsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ResourcesTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref RoadsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SheltersTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref ProtocolsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AuditLogTable
+      Events:
+        VoiceIntakePost:
+          Type: Api
+          Properties:
+            RestApiId: !Ref VigilanceApi
+            Path: /voice-intake
+            Method: post
+
+  VoiceVerifyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${TablePrefix}-voice-verify"
+      Handler: backend.handlers.voice_verify_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref IncidentsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ResourcesTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref RoadsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SheltersTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref ProtocolsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AuditLogTable
+      Events:
+        VoiceVerifyPost:
+          Type: Api
+          Properties:
+            RestApiId: !Ref VigilanceApi
+            Path: /voice-intake/verify
+            Method: post
+
+  LlmStatusFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${TablePrefix}-llm-status"
+      Handler: backend.handlers.llm_status_handler
+      Events:
+        LlmStatusGet:
+          Type: Api
+          Properties:
+            RestApiId: !Ref VigilanceApi
+            Path: /llm-status
+            Method: get
 
 Outputs:
   ApiEndpoint:
