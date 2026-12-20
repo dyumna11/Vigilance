@@ -1030,6 +1030,35 @@ export const CallForHelpPage: React.FC<CallForHelpPageProps> = ({
 
           {/* Central Call / Record Action */}
           <div className="voice-cta-wrap">
+            <div
+              className="voice-sample-row"
+              role="group"
+              aria-label="Voice recognition language"
+              style={{ marginBottom: "0.5rem" }}
+            >
+              {(
+                [
+                  { id: "auto", label: "Auto (HI / EN)" },
+                  { id: "hi", label: "हिन्दी" },
+                  { id: "en", label: "English" },
+                ] as const
+              ).map((opt) => {
+                const active = selectedLanguage === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    className={`btn btn-xs ${active ? "btn-primary" : "btn-secondary"}`}
+                    onClick={() => setSelectedLanguage(opt.id)}
+                    disabled={isCallActive || isBusyStage}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
             <button
               type="button"
               className={`voice-call-btn state-${callState}`}

@@ -173,16 +173,14 @@ export function getSpeechLanguageHint(language: VoiceLanguageOption): {
       };
     case "hinglish":
       return {
-        bcp47: "en-IN",
-        caveat:
-          "Browser STT cannot run true dual-script Hinglish recognition natively; using en-IN hint and preserving whatever the engine transcribes verbatim.",
+        bcp47: "hi-IN",
+        caveat: null,
       };
     case "auto":
     default:
       return {
-        bcp47: "en-IN",
-        caveat:
-          "Browser Web Speech API requires one BCP-47 tag per session; defaulting to en-IN. Switch manually to Hindi (hi-IN) if speaking Hindi.",
+        bcp47: "hi-IN",
+        caveat: null,
       };
   }
 }
